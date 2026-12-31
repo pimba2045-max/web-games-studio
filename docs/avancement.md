@@ -8,7 +8,7 @@ Suivi de l'avancement des jeux du dépôt **Web Games Studio**. Chaque jeu doit 
 | :--- | :--- | :---: | :---: | :--- |
 | **Echo Heist** | Prototype jouable — Niveau 1 (*La Salle du Diamant*) | **45 %** | **Oui** (joystick 360° + drag carte + multi-touch) | [`games/echo-heist/`](../games/echo-heist/index.html) |
 | **Alchimot** | Prototype jouable — Duel contre Alphonse | **60 %** | **Oui** (tuiles tactiles iPad + balance animée) | [`games/alchimot/`](../games/alchimot/index.html) |
-| **Tiny Planet Express** | Concept & maquette visuelle | **10 %** | Prévu dès la V1 (fronde à un doigt) | À créer (`games/tiny-planet-express/`) |
+| **Tiny Planet Express** | Prototype jouable — 3 niveaux | **65 %** | **Oui** (fronde tactile 1 doigt iPad) | [`games/tiny-planet-express/`](../games/tiny-planet-express/index.html) |
 
 ---
 
@@ -60,11 +60,15 @@ Suivi de l'avancement des jeux du dépôt **Web Games Studio**. Chaque jeu doit 
 
 ### 3. Tiny Planet Express
 
-**Réalisé :**
+**Réalisé (`games/tiny-planet-express/index.html`) :**
 - [x] Concept validé et capture visuelle de référence ([`assets/tiny_planet_express.jpg`](./assets/tiny_planet_express.jpg)).
+- [x] Simulation gravitationnelle N-corps à pas fixe (`1/60 s`) avec trajectoire prédictive en pointillés et trace fantôme du tir précédent.
+- [x] **Contrôle tactile iPad à un seul doigt** : mode **Fronde** (tirer en arrière) et mode **Visée** (glisser vers l'avant), `touch-action: none`, `setPointerCapture` et rappel instantané en vol.
+- [x] Corps célestes interactifs : planètes miniatures (phare rotatif, anneaux pastel), trous noirs aspirants et satellite-trampoline élastique.
+- [x] 3 niveaux jouables et vérifiés (*Phare en Orbite*, *Le Slalom du Trou Noir*, *Billard Cosmique*) avec 3 étoiles dorées par niveau et combo **Hyper-Livraison (×5)**.
+- [x] Effets sonores procéduraux Web Audio avec bouton `Son ON / OFF` et déverrouillage Safari iPadOS.
 
 **À venir :**
-- [ ] Prototype HTML5 Canvas avec simulation gravitationnelle N-corps et trajectoire prédictive.
-- [ ] Contrôle tactile iPad à un seul doigt (tirer-relâcher façon fronde).
-- [ ] Planètes mobiles, trous noirs aspirants et satellites-trampolines.
+- [ ] Planètes en orbite mobile.
 - [ ] Éditeur de systèmes solaires partageables par URL.
+- [ ] Niveaux supplémentaires (4 à 10) et classement par nombre de tirs.

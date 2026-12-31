@@ -8,6 +8,7 @@ Ce répertoire regroupe les prototypes et versions jouables de **Web Games Studi
 | :--- | :--- | :--- | :---: |
 | **Echo Heist** | [`echo-heist/index.html`](./echo-heist/index.html) | Niveau 1 : *La Salle du Diamant* | **Oui** |
 | **Alchimot** | [`alchimot/index.html`](./alchimot/index.html) | Duel élémentaire de 90 s contre Alphonse | **Oui** |
+| **Tiny Planet Express** | [`tiny-planet-express/index.html`](./tiny-planet-express/index.html) | 3 niveaux orbitaux à gravité N-corps | **Oui** |
 
 ## Exigence obligatoire : Tous les jeux doivent être jouables sur iPad
 

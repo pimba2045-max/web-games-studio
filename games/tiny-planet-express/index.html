@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TINY PLANET EXPRESS — Logistique Orbitale</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #080b1a;
+      --card: #11162e;
+      --border: #28335a;
+      --card-border: #1e2747;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #fb923c;
+      --primary-foreground: #1c0f06;
+      --secondary: #1d2545;
+      --secondary-foreground: #e2e8f0;
+      --error: #f43f5e;
+    }
+    canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @keyframes popWin {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .pop-win {
+      animation: popWin 220ms ease-out;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-4xl mx-auto space-y-3">
+
+    <!-- Top HUD Bar -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0">
+            TP
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground)] truncate">
+              TINY PLANET EXPRESS
+            </h1>
+            <p id="hud-level-name" class="text-xs text-[var(--muted-foreground)] truncate">
+              Niveau 1 / 3 — Phare en Orbite
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div id="hud-shots" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums">
+            TIRS : 0
+          </div>
+          <div id="hud-stars" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums">
+            ★ 0 / 3
+          </div>
+          <div id="hud-combo" class="px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-mono font-bold tabular-nums">
+            FRONDE ×1
+          </div>
+          <div id="hud-score" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums">
+            0 pts
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button
+            id="btn-prev-lvl"
+            type="button"
+            onclick="switchLevel(-1)"
+            class="min-h-[38px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] hover:opacity-85 active:scale-95 transition disabled:opacity-35"
+            aria-label="Niveau précédent"
+          >
+            ◀
+          </button>
+          <span id="hud-level-pill" class="px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono font-bold tabular-nums">
+            1 / 3
+          </span>
+          <button
+            id="btn-next-lvl"
+            type="button"
+            onclick="switchLevel(1)"
+            class="min-h-[38px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] hover:opacity-85 active:scale-95 transition disabled:opacity-35"
+            aria-label="Niveau suivant"
+          >
+            ▶
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            id="btn-aim-mode"
+            type="button"
+            onclick="toggleAimMode()"
+            class="min-h-[38px] px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-90 active:scale-95 transition"
+            title="Basculer entre tirer en arrière (Fronde) ou glisser vers l'avant (Visée)"
+          >
+            Mode : Fronde
+          </button>
+          <button
+            id="btn-sound"
+            type="button"
+            onclick="toggleSound()"
+            class="min-h-[38px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 active:scale-95 transition"
+          >
+            Son ON
+          </button>
+          <button
+            type="button"
+            onclick="resetShot(true)"
+            class="min-h-[38px] px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 active:scale-95 transition"
+          >
+            Relancer (R)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Orbital Canvas -->
+    <div class="relative bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2 sm:p-3 shadow-sm">
+      <div class="relative aspect-[840/500] w-full rounded-xl overflow-hidden border border-[var(--card-border)]">
+        <canvas id="space-canvas" width="840" height="500" class="w-full h-full block cursor-crosshair"></canvas>
+
+        <!-- Hint Pill -->
+        <div
+          id="aim-pill"
+          class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-md border text-center max-w-[92%]"
+          style="background: rgba(11, 16, 38, 0.85); color: #f1f5f9; border-color: rgba(251, 146, 60, 0.45);"
+        >
+          Touchez et tirez en arrière pour viser · Relâchez pour lancer !
+        </div>
+
+        <!-- Floating Status Toast -->
+        <div
+          id="toast-pill"
+          class="hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-lg border whitespace-nowrap"
+          style="background: rgba(11, 16, 38, 0.9); color: #fef08a; border-color: #facc15;"
+        >
+          FRONDE !
+        </div>
+
+        <!-- Level Victory Overlay -->
+        <div
+          id="win-overlay"
+          class="hidden absolute inset-0 flex items-center justify-center p-4"
+          style="background: rgba(6, 9, 24, 0.65); backdrop-filter: blur(3px);"
+        >
+          <div class="pop-win bg-[var(--card)] border-2 border-[var(--primary)] rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl space-y-4">
+            <div class="space-y-1">
+              <p id="win-sub" class="text-xs font-mono uppercase tracking-widest text-[var(--muted-foreground)]">
+                Colis livré !
+              </p>
+              <h2 id="win-title" class="text-2xl font-black tracking-tight text-[var(--foreground)]">
+                LIVRAISON RÉUSSIE !
+              </h2>
+              <p id="win-stars-visual" class="text-2xl tracking-widest pt-1">★★★</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                <p class="text-xs text-[var(--muted-foreground)]">Tirs</p>
+                <p id="win-shots" class="text-base font-black font-mono tabular-nums text-[var(--foreground)]">1</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                <p class="text-xs text-[var(--muted-foreground)]">Fronde</p>
+                <p id="win-mult" class="text-base font-black font-mono tabular-nums text-[var(--foreground)]">×2</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                <p class="text-xs text-[var(--muted-foreground)]">Score</p>
+                <p id="win-score" class="text-base font-black font-mono tabular-nums text-[var(--foreground)]">600</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onclick="replayLevel()"
+                class="min-h-[48px] flex-1 px-4 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs sm:text-sm font-bold hover:opacity-90 active:scale-95 transition"
+              >
+                Rejouer
+              </button>
+              <button
+                id="btn-win-next"
+                type="button"
+                onclick="nextLevelOrRestart()"
+                class="min-h-[48px] flex-1 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-extrabold hover:opacity-90 active:scale-95 transition"
+              >
+                Niveau suivant →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend / How to Play -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="space-y-1">
+        <p class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Jouable à 1 doigt (iPad &amp; Desktop)
+        </p>
+        <p class="text-[var(--foreground)] leading-relaxed">
+          Touchez et glissez n'importe où sur l'espace pour courber votre trajectoire prédictive. Relâchez pour lancer la fusée ! Touchez l'écran en vol pour rappeler immédiatement le colis.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 content-start">
+        <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">🪐 <strong>Planète</strong> : gravité + fronde</span>
+        <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">🌀 <strong>Trou noir</strong> : forte attraction</span>
+        <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">🟢 <strong>Satellite</strong> : rebond trampoline</span>
+        <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">⚡ <strong>3 frondes</strong> : HYPER ×5</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('space-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 840;
+      const H = 500;
+      const FIXED_DT = 1 / 60;
+      const MAX_PULL = 160;
+      const MAX_SPEED = 440;
+      const ROCKET_R = 11;
+      const PREVIEW_STEPS = 128;
+
+      // ---- Levels (carefully tuned N-body orbits) ----
+      const LEVELS = [
+        {
+          name: 'Phare en Orbite',
+          launch: { x: 95, y: 295 },
+          goal: { x: 735, y: 205, r: 34 },
+          bodies: [
+            { x: 410, y: 280, r: 44, mass: 4500000, type: 'planet', style: 'lighthouse' },
+          ],
+          stars: [
+            { x: 270, y: 175 },
+            { x: 415, y: 132 },
+            { x: 575, y: 158 },
+          ],
+        },
+        {
+          name: 'Le Slalom du Trou Noir',
+          launch: { x: 90, y: 350 },
+          goal: { x: 740, y: 185, r: 34 },
+          bodies: [
+            { x: 300, y: 175, r: 36, mass: 3800000, type: 'planet', style: 'lighthouse' },
+            { x: 410, y: 360, r: 42, mass: 4600000, type: 'planet', style: 'ringed' },
+            { x: 585, y: 385, r: 22, mass: 5600000, type: 'blackhole', style: 'blackhole' },
+          ],
+          stars: [
+            { x: 215, y: 240 },
+            { x: 410, y: 235 },
+            { x: 570, y: 245 },
+          ],
+        },
+        {
+          name: 'Billard Cosmique',
+          launch: { x: 90, y: 395 },
+          goal: { x: 740, y: 115, r: 34 },
+          bodies: [
+            { x: 280, y: 215, r: 38, mass: 4000000, type: 'planet', style: 'ringed' },
+            { x: 475, y: 395, r: 28, mass: 0, type: 'bumper', style: 'bumper' },
+            { x: 530, y: 195, r: 34, mass: 3800000, type: 'planet', style: 'lighthouse' },
+            { x: 700, y: 350, r: 20, mass: 4800000, type: 'blackhole', style: 'blackhole' },
+          ],
+          stars: [
+            { x: 285, y: 345 },
+            { x: 475, y: 290 },
+            { x: 635, y: 175 },
+          ],
+        },
+      ];
+
+      // ---- DOM Refs ----
+      const hudLevelName = document.getElementById('hud-level-name');
+      const hudLevelPill = document.getElementById('hud-level-pill');
+      const hudShots = document.getElementById('hud-shots');
+      const hudStars = document.getElementById('hud-stars');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudScore = document.getElementById('hud-score');
+      const btnPrevLvl = document.getElementById('btn-prev-lvl');
+      const btnNextLvl = document.getElementById('btn-next-lvl');
+      const btnAimMode = document.getElementById('btn-aim-mode');
+      const btnSound = document.getElementById('btn-sound');
+      const aimPill = document.getElementById('aim-pill');
+      const toastPill = document.getElementById('toast-pill');
+      const winOverlay = document.getElementById('win-overlay');
+      const winSub = document.getElementById('win-sub');
+      const winTitle = document.getElementById('win-title');
+      const winStarsVisual = document.getElementById('win-stars-visual');
+      const winShots = document.getElementById('win-shots');
+      const winMult = document.getElementById('win-mult');
+      const winScore = document.getElementById('win-score');
+      const btnWinNext = document.getElementById('btn-win-next');
+
+      // ---- Procedural Background Stars & Constellations ----
+      const bgStars = Array.from({ length: 115 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.7 + Math.random() * 1.7,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.2 + Math.random() * 2.4,
+      }));
+      const constellations = [
+        [[70, 75], [115, 58], [150, 92], [112, 118], [70, 75]],
+        [[640, 62], [685, 48], [728, 72], [755, 44]],
+        [[190, 440], [230, 422], [268, 448], [298, 425]],
+      ];
+
+      // ---- Web Audio Synth ----
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      ['touchstart', 'pointerdown'].forEach((evt) => {
+        document.addEventListener(evt, () => ensureAudio(), { once: true, passive: true });
+      });
+
+      function playTone(f1, f2, dur, type = 'sine', vol = 0.08) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      function sfxLaunch() { playTone(220, 640, 0.24, 'triangle', 0.08); }
+      function sfxStar(i) {
+        const f = [660, 880, 1046][Math.min(2, i)];
+        playTone(f, f * 1.25, 0.2, 'sine', 0.09);
+      }
+      function sfxSlingshot() { playTone(520, 780, 0.14, 'triangle', 0.06); }
+      function sfxBumper() { playTone(320, 720, 0.18, 'square', 0.06); }
+      function sfxCrash() {
+        playTone(170, 55, 0.34, 'sawtooth', 0.09);
+        setTimeout(() => playTone(120, 40, 0.25, 'square', 0.05), 60);
+      }
+      function sfxWin() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.24, 'triangle', 0.09), i * 90));
+      }
+
+      window.toggleSound = () => {
+        soundEnabled = !soundEnabled;
+        btnSound.textContent = soundEnabled ? 'Son ON' : 'Son OFF';
+      };
+
+      // ---- Game State ----
+      let levelIdx = 0;
+      let aimMode = 'slingshot'; // 'slingshot' (pull back) | 'direct' (drag forward)
+      // state: 'AIM' | 'FLYING' | 'WIN' | 'CRASHED'
+      let state = 'AIM';
+      let animTime = 0;
+      let crashTimer = 0;
+      let toastTimer = 0;
+
+      let totalScore = 0;
+      let levelShots = 0;
+      let runScore = 0;
+      let slingshotCount = 0;
+      let boostedBodies = new Set();
+      let bumperCooldown = 0;
+      let bumperPulses = []; // { x, y, r, alpha, color }
+      let particles = [];
+      let trail = [];
+      let lastGhostTrail = [];
+      let starsState = []; // { x, y, collected, scale }
+
+      const rocket = { x: 95, y: 295, vx: 0, vy: 0, angle: -0.2 };
+      const drag = { active: false, pointerId: null, startX: 0, startY: 0, curX: 0, curY: 0, vx: 0, vy: 0 };
+
+      function currentLevel() {
+        return LEVELS[levelIdx];
+      }
+
+      function getMultiplier() {
+        if (slingshotCount >= 3) return 5;
+        if (slingshotCount === 2) return 3;
+        if (slingshotCount === 1) return 2;
+        return 1;
+      }
+
+      function showToast(msg, color = '#facc15') {
+        toastPill.textContent = msg;
+        toastPill.style.borderColor = color;
+        toastPill.style.color = color;
+        toastPill.classList.remove('hidden');
+        toastTimer = 1.6;
+      }
+
+      function spawnBurst(x, y, color, count = 18, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 35 + Math.random() * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0,
+            maxLife: 0.4 + Math.random() * 0.4,
+            color,
+            size: 2.2 + Math.random() * 3,
+          });
+        }
+      }
+
+      function loadLevel(idx, keepScore = true) {
+        levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+        const lvl = currentLevel();
+        if (!keepScore) totalScore = 0;
+        levelShots = 0;
+        lastGhostTrail = [];
+        starsState = lvl.stars.map((s) => ({ x: s.x, y: s.y, collected: false, pop: 0 }));
+        winOverlay.classList.add('hidden');
+        resetShot(false);
+      }
+
+      window.resetShot = (clearManual = false) => {
+        const lvl = currentLevel();
+        state = 'AIM';
+        rocket.x = lvl.launch.x;
+        rocket.y = lvl.launch.y;
+        rocket.vx = 0;
+        rocket.vy = 0;
+        rocket.angle = Math.atan2(lvl.goal.y - lvl.launch.y, lvl.goal.x - lvl.launch.x);
+        trail = [];
+        runScore = 0;
+        slingshotCount = 0;
+        boostedBodies = new Set();
+        bumperCooldown = 0;
+        starsState.forEach((s) => (s.collected = false));
+        drag.active = false;
+        drag.pointerId = null;
+        if (clearManual) {
+          winOverlay.classList.add('hidden');
+          ensureAudio();
+        }
+        aimPill.classList.remove('hidden');
+        aimPill.textContent =
+          aimMode === 'slingshot'
+            ? 'Touchez et tirez en arrière pour viser · Relâchez pour lancer !'
+            : 'Touchez et glissez vers la direction voulue · Relâchez pour lancer !';
+        updateHud();
+      };
+
+      window.switchLevel = (delta) => {
+        ensureAudio();
+        loadLevel(levelIdx + delta, true);
+      };
+
+      window.replayLevel = () => {
+        ensureAudio();
+        loadLevel(levelIdx, true);
+      };
+
+      window.nextLevelOrRestart = () => {
+        ensureAudio();
+        if (levelIdx < LEVELS.length - 1) loadLevel(levelIdx + 1, true);
+        else loadLevel(0, false);
+      };
+
+      window.toggleAimMode = () => {
+        aimMode = aimMode === 'slingshot' ? 'direct' : 'slingshot';
+        btnAimMode.textContent = aimMode === 'slingshot' ? 'Mode : Fronde' : 'Mode : Visée';
+        if (state === 'AIM') {
+          aimPill.textContent =
+            aimMode === 'slingshot'
+              ? 'Touchez et tirez en arrière pour viser · Relâchez pour lancer !'
+              : 'Touchez et glissez vers la direction voulue · Relâchez pour lancer !';
+        }
+      };
+
+      function updateHud() {
+        const lvl = currentLevel();
+        const collectedCount = starsState.filter((s) => s.collected).length;
+        const mult = getMultiplier();
+        hudLevelName.textContent = `Niveau ${levelIdx + 1} / ${LEVELS.length} — ${lvl.name}`;
+        hudLevelPill.textContent = `${levelIdx + 1} / ${LEVELS.length}`;
+        hudShots.textContent = `TIRS : ${levelShots}`;
+        hudStars.textContent = `★ ${collectedCount} / ${starsState.length}`;
+        hudCombo.textContent = mult === 5 ? 'HYPER ×5' : `FRONDE ×${mult}`;
+        hudScore.textContent = `${totalScore} pts`;
+        btnPrevLvl.disabled = levelIdx === 0;
+        btnNextLvl.disabled = levelIdx === LEVELS.length - 1;
+      }
+
+      // ---- Physics Integrator (shared between live flight & trajectory preview!) ----
+      function applyGravity(obj, dt, bodies) {
+        for (const b of bodies) {
+          if (b.type === 'bumper' || !b.mass) continue;
+          const dx = b.x - obj.x;
+          const dy = b.y - obj.y;
+          const dSq = dx * dx + dy * dy;
+          const minDist = b.r + 14;
+          const safeDSq = Math.max(dSq, minDist * minDist);
+          const dist = Math.sqrt(safeDSq);
+          const accel = b.mass / safeDSq;
+          obj.vx += (dx / dist) * accel * dt;
+          obj.vy += (dy / dist) * accel * dt;
+        }
+      }
+
+      function computePreviewPoints(vx0, vy0) {
+        const lvl = currentLevel();
+        const sim = { x: lvl.launch.x, y: lvl.launch.y, vx: vx0, vy: vy0 };
+        const pts = [];
+        for (let i = 0; i < PREVIEW_STEPS; i++) {
+          applyGravity(sim, FIXED_DT, lvl.bodies);
+          sim.x += sim.vx * FIXED_DT;
+          sim.y += sim.vy * FIXED_DT;
+
+          let crashed = false;
+          for (const b of lvl.bodies) {
+            const dx = sim.x - b.x;
+            const dy = sim.y - b.y;
+            const d = Math.hypot(dx, dy);
+            if (b.type === 'bumper') {
+              if (d < b.r + ROCKET_R) {
+                const nx = dx / (d || 1);
+                const ny = dy / (d || 1);
+                const dot = sim.vx * nx + sim.vy * ny;
+                if (dot < 0) {
+                  sim.vx = (sim.vx - 2 * dot * nx) * 1.06;
+                  sim.vy = (sim.vy - 2 * dot * ny) * 1.06;
+                }
+                sim.x = b.x + nx * (b.r + ROCKET_R + 1);
+                sim.y = b.y + ny * (b.r + ROCKET_R + 1);
+              }
+            } else if (d < b.r + ROCKET_R - 2) {
+              crashed = true;
+              break;
+            }
+          }
+
+          if (i % 2 === 0) pts.push({ x: sim.x, y: sim.y });
+          if (crashed) break;
+          if (Math.hypot(sim.x - lvl.goal.x, sim.y - lvl.goal.y) <= lvl.goal.r + ROCKET_R) break;
+          if (sim.x < -20 || sim.x > W + 20 || sim.y < -20 || sim.y > H + 20) break;
+        }
+        return pts;
+      }
+
+      // ---- Pointer Controls (One-Finger iPad Tactile + Mouse) ----
+      function clientToCanvas(cx, cy) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((cx - rect.left) * W) / (rect.width || 1),
+          y: ((cy - rect.top) * H) / (rect.height || 1),
+        };
+      }
+
+      function computeLaunchVelocity() {
+        let dx = drag.curX - drag.startX;
+        let dy = drag.curY - drag.startY;
+        if (aimMode === 'slingshot') {
+          dx = -dx;
+          dy = -dy;
+        }
+        const len = Math.hypot(dx, dy);
+        if (len < 10) return { vx: 0, vy: 0, power: 0 };
+        const clamped = Math.min(len, MAX_PULL);
+        const speed = (clamped / MAX_PULL) * MAX_SPEED;
+        return {
+          vx: (dx / len) * speed,
+          vy: (dy / len) * speed,
+          power: clamped / MAX_PULL,
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        ensureAudio();
+
+        if (state === 'FLYING' || state === 'CRASHED') {
+          resetShot(false);
+          return;
+        }
+        if (state !== 'AIM' || drag.active) return;
+
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        drag.active = true;
+        drag.pointerId = e.pointerId;
+        drag.startX = pt.x;
+        drag.startY = pt.y;
+        drag.curX = pt.x;
+        drag.curY = pt.y;
+        drag.vx = 0;
+        drag.vy = 0;
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag.active || e.pointerId !== drag.pointerId) return;
+        e.preventDefault();
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        drag.curX = pt.x;
+        drag.curY = pt.y;
+        const v = computeLaunchVelocity();
+        drag.vx = v.vx;
+        drag.vy = v.vy;
+        if (v.power > 0.05) {
+          rocket.angle = Math.atan2(v.vy, v.vx);
+        }
+      });
+
+      function endDrag(e) {
+        if (!drag.active || e.pointerId !== drag.pointerId) return;
+        const v = computeLaunchVelocity();
+        drag.active = false;
+        drag.pointerId = null;
+        if (v.power >= 0.09 && state === 'AIM') {
+          rocket.vx = v.vx;
+          rocket.vy = v.vy;
+          rocket.angle = Math.atan2(v.vy, v.vx);
+          state = 'FLYING';
+          levelShots++;
+          aimPill.classList.add('hidden');
+          trail = [{ x: rocket.x, y: rocket.y }];
+          spawnBurst(rocket.x, rocket.y, '#fb923c', 12, 110);
+          sfxLaunch();
+          updateHud();
+        }
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyR') resetShot(true);
+        else if (e.code === 'ArrowRight' && levelIdx < LEVELS.length - 1) switchLevel(1);
+        else if (e.code === 'ArrowLeft' && levelIdx > 0) switchLevel(-1);
+      });
+
+      // ---- Simulation Step ----
+      let acc = 0;
+
+      function fixedStep(dt) {
+        const lvl = currentLevel();
+        if (bumperCooldown > 0) bumperCooldown = Math.max(0, bumperCooldown - dt);
+
+        if (state !== 'FLYING') return;
+
+        applyGravity(rocket, dt, lvl.bodies);
+        rocket.x += rocket.vx * dt;
+        rocket.y += rocket.vy * dt;
+        rocket.angle = Math.atan2(rocket.vy, rocket.vx);
+
+        trail.push({ x: rocket.x, y: rocket.y });
+        if (trail.length > 180) trail.shift();
+
+        // Exhaust particles
+        if (Math.random() < 0.65) {
+          particles.push({
+            x: rocket.x - Math.cos(rocket.angle) * 12,
+            y: rocket.y - Math.sin(rocket.angle) * 12,
+            vx: (Math.random() - 0.5) * 28,
+            vy: (Math.random() - 0.5) * 28,
+            life: 0,
+            maxLife: 0.25 + Math.random() * 0.2,
+            color: slingshotCount >= 3 ? '#facc15' : '#fb923c',
+            size: 2.5 + Math.random() * 2,
+          });
+        }
+
+        // Collect stars
+        starsState.forEach((s, i) => {
+          if (!s.collected && Math.hypot(rocket.x - s.x, rocket.y - s.y) <= 24) {
+            s.collected = true;
+            s.pop = 1;
+            runScore += 150;
+            sfxStar(i);
+            spawnBurst(s.x, s.y, '#fde047', 16, 130);
+            showToast('Étoile +150 !', '#fde047');
+            updateHud();
+          }
+        });
+
+        // Bodies collision & Slingshot assist detection
+        for (let i = 0; i < lvl.bodies.length; i++) {
+          const b = lvl.bodies[i];
+          const dx = rocket.x - b.x;
+          const dy = rocket.y - b.y;
+          const d = Math.hypot(dx, dy);
+
+          if (b.type === 'bumper') {
+            if (d < b.r + ROCKET_R && bumperCooldown <= 0) {
+              const nx = dx / (d || 1);
+              const ny = dy / (d || 1);
+              const dot = rocket.vx * nx + rocket.vy * ny;
+              rocket.vx = (rocket.vx - 2 * dot * nx) * 1.06;
+              rocket.vy = (rocket.vy - 2 * dot * ny) * 1.06;
+              rocket.x = b.x + nx * (b.r + ROCKET_R + 2);
+              rocket.y = b.y + ny * (b.r + ROCKET_R + 2);
+              bumperCooldown = 0.14;
+              bumperPulses.push({ x: b.x, y: b.y, r: b.r, alpha: 0.95, color: '#34d399' });
+              spawnBurst(rocket.x, rocket.y, '#34d399', 14, 130);
+              sfxBumper();
+              if (!boostedBodies.has(i)) {
+                boostedBodies.add(i);
+                slingshotCount++;
+                runScore += 120;
+                showToast(
+                  slingshotCount >= 3 ? 'HYPER-LIVRAISON ×5 !' : `REBOND ! FRONDE ×${getMultiplier()}`,
+                  '#34d399'
+                );
+                updateHud();
+              }
+            }
+          } else {
+            // Crash check
+            if (d < b.r + ROCKET_R - 2) {
+              lastGhostTrail = trail.slice();
+              state = 'CRASHED';
+              crashTimer = 0.9;
+              sfxCrash();
+              spawnBurst(rocket.x, rocket.y, b.type === 'blackhole' ? '#c084fc' : '#f43f5e', 26, 175);
+              showToast(
+                b.type === 'blackhole' ? 'Aspiré par le trou noir !' : 'Collision planétaire !',
+                '#f43f5e'
+              );
+              return;
+            }
+            // Slingshot skim bonus
+            const skimR = b.r + (b.type === 'blackhole' ? 88 : 74);
+            if (!boostedBodies.has(i) && d < skimR) {
+              boostedBodies.add(i);
+              slingshotCount++;
+              runScore += b.type === 'blackhole' ? 150 : 100;
+              bumperPulses.push({
+                x: b.x,
+                y: b.y,
+                r: b.r + 6,
+                alpha: 0.85,
+                color: b.type === 'blackhole' ? '#c084fc' : '#facc15',
+              });
+              sfxSlingshot();
+              showToast(
+                slingshotCount >= 3 ? 'HYPER-LIVRAISON ×5 !' : `FRONDE ×${getMultiplier()} !`,
+                b.type === 'blackhole' ? '#c084fc' : '#facc15'
+              );
+              updateHud();
+            }
+          }
+        }
+
+        // Goal Moon check
+        const goalD = Math.hypot(rocket.x - lvl.goal.x, rocket.y - lvl.goal.y);
+        if (goalD <= lvl.goal.r + ROCKET_R - 2) {
+          state = 'WIN';
+          const mult = getMultiplier();
+          const collected = starsState.filter((s) => s.collected).length;
+          const levelPts = (200 + runScore) * mult;
+          totalScore += levelPts;
+          winSub.textContent = `Niveau ${levelIdx + 1} terminé — ${lvl.name}`;
+          winTitle.textContent = mult === 5 ? 'HYPER-LIVRAISON !' : 'LIVRAISON RÉUSSIE !';
+          winStarsVisual.textContent = '★'.repeat(collected) + '☆'.repeat(starsState.length - collected);
+          winShots.textContent = `${levelShots}`;
+          winMult.textContent = `×${mult}`;
+          winScore.textContent = `${levelPts}`;
+          btnWinNext.textContent = levelIdx < LEVELS.length - 1 ? 'Niveau suivant →' : 'Recommencer';
+          winOverlay.classList.remove('hidden');
+          spawnBurst(lvl.goal.x, lvl.goal.y, '#fde047', 26, 180);
+          spawnBurst(lvl.goal.x, lvl.goal.y, '#fb923c', 18, 140);
+          sfxWin();
+          updateHud();
+          return;
+        }
+
+        // Out of bounds
+        if (rocket.x < -55 || rocket.x > W + 55 || rocket.y < -55 || rocket.y > H + 55) {
+          lastGhostTrail = trail.slice();
+          state = 'CRASHED';
+          crashTimer = 0.7;
+          showToast('Perdu dans l\'espace…', '#94a3b8');
+        }
+      }
+
+      // ---- Rendering ----
+      function drawBackground() {
+        const g = ctx.createRadialGradient(W * 0.48, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.75);
+        g.addColorStop(0, '#1e1b4b');
+        g.addColorStop(0.55, '#111633');
+        g.addColorStop(1, '#070a18');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft nebula clouds
+        ctx.save();
+        const n1 = ctx.createRadialGradient(220, 140, 10, 220, 140, 190);
+        n1.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        n1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = n1;
+        ctx.fillRect(0, 0, W, H);
+
+        const n2 = ctx.createRadialGradient(620, 360, 10, 620, 360, 200);
+        n2.addColorStop(0, 'rgba(168, 85, 247, 0.1)');
+        n2.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = n2;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+
+        // Constellations
+        ctx.save();
+        ctx.strokeStyle = 'rgba(199, 210, 254, 0.12)';
+        ctx.lineWidth = 1;
+        for (const c of constellations) {
+          ctx.beginPath();
+          c.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+          ctx.stroke();
+          c.forEach((pt) => {
+            ctx.fillStyle = 'rgba(224, 231, 255, 0.32)';
+            ctx.beginPath();
+            ctx.arc(pt[0], pt[1], 2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        ctx.restore();
+
+        // Twinkling stars
+        for (const s of bgStars) {
+          const alpha = 0.35 + Math.sin(animTime * s.speed + s.phase) * 0.35;
+          ctx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawBody(b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        if (b.style === 'blackhole') {
+          // Outer gravity guide
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r + 60, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Swirling accretion disk
+          ctx.rotate(animTime * 1.4);
+          for (let i = 0; i < 3; i++) {
+            ctx.strokeStyle = i === 0 ? 'rgba(192, 132, 252, 0.8)' : i === 1 ? 'rgba(139, 92, 246, 0.6)' : 'rgba(232, 121, 249, 0.4)';
+            ctx.lineWidth = 5 - i;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, b.r + 22 - i * 4, b.r + 6 - i * 2, i * 0.6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // Event horizon
+          ctx.fillStyle = '#03030a';
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#d8b4fe';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (b.style === 'bumper') {
+          // Trampoline satellite bumper
+          const pulse = 1 + Math.sin(animTime * 5) * 0.05;
+          const glow = ctx.createRadialGradient(0, 0, b.r * 0.4, 0, 0, b.r + 18);
+          glow.addColorStop(0, 'rgba(52, 211, 153, 0.5)');
+          glow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r + 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#065f46';
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#a7f3d0';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r * 0.58, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (b.style === 'lighthouse') {
+          // Gravity well ring
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 7]);
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r + 56, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Teal atmospheric glow
+          const glow = ctx.createRadialGradient(0, 0, b.r * 0.6, 0, 0, b.r + 18);
+          glow.addColorStop(0, 'rgba(45, 212, 191, 0.35)');
+          glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r + 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Planet surface
+          const pGrad = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.3, 6, 0, 0, b.r);
+          pGrad.addColorStop(0, '#5eead4');
+          pGrad.addColorStop(0.65, '#0f766e');
+          pGrad.addColorStop(1, '#115e59');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Craters
+          ctx.fillStyle = 'rgba(17, 94, 89, 0.55)';
+          ctx.beginPath(); ctx.arc(-14, 10, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(16, 14, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(10, -14, 5, 0, Math.PI * 2); ctx.fill();
+
+          // Tiny lighthouse on top
+          ctx.fillStyle = '#fef2f2';
+          ctx.beginPath();
+          ctx.moveTo(-6, -b.r + 3);
+          ctx.lineTo(6, -b.r + 3);
+          ctx.lineTo(4, -b.r - 18);
+          ctx.lineTo(-4, -b.r - 18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-5, -b.r - 9, 10, 6);
+          ctx.beginPath(); ctx.arc(0, -b.r - 20, 4.5, 0, Math.PI * 2); ctx.fill();
+
+          // Rotating lighthouse beam
+          const beamAlpha = 0.25 + Math.sin(animTime * 2.5) * 0.12;
+          ctx.fillStyle = `rgba(254, 240, 138, ${beamAlpha})`;
+          ctx.beginPath();
+          ctx.moveTo(0, -b.r - 20);
+          ctx.lineTo(44, -b.r - 36);
+          ctx.lineTo(44, -b.r - 6);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Ringed pastel planet
+          ctx.strokeStyle = 'rgba(216, 180, 254, 0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 7]);
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r + 56, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Back ring
+          ctx.save();
+          ctx.rotate(-0.32);
+          ctx.strokeStyle = 'rgba(249, 168, 212, 0.55)';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, b.r + 28, 12, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Surface
+          const pGrad = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.3, 6, 0, 0, b.r);
+          pGrad.addColorStop(0, '#e9d5ff');
+          pGrad.addColorStop(0.65, '#a855f7');
+          pGrad.addColorStop(1, '#581c87');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Front ring
+          ctx.save();
+          ctx.rotate(-0.32);
+          ctx.strokeStyle = 'rgba(196, 181, 253, 0.85)';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, b.r + 28, 12, 0, 0, Math.PI);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawGoalMoon(goal) {
+        ctx.save();
+        ctx.translate(goal.x, goal.y);
+
+        // Beacon halo
+        const halo = ctx.createRadialGradient(0, 0, goal.r * 0.5, 0, 0, goal.r + 24);
+        halo.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+        halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, goal.r + 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moon body
+        const mGrad = ctx.createRadialGradient(-10, -10, 4, 0, 0, goal.r);
+        mGrad.addColorStop(0, '#fefce8');
+        mGrad.addColorStop(0.7, '#d6d3d1');
+        mGrad.addColorStop(1, '#78716c');
+        ctx.fillStyle = mGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, goal.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Craters
+        ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+        ctx.beginPath(); ctx.arc(-12, 8, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, 12, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(8, -10, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        // Flag pole & checkered flag
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -goal.r + 2);
+        ctx.lineTo(0, -goal.r - 28);
+        ctx.stroke();
+
+        const fw = 22;
+        const fh = 14;
+        const fx = 0;
+        const fy = -goal.r - 28;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 4; c++) {
+            if ((r + c) % 2 === 0) ctx.fillRect(fx + c * (fw / 4), fy + r * (fh / 2), fw / 4, fh / 2);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawStar(s) {
+        if (s.collected) return;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(animTime * 0.9);
+        const scale = 1 + Math.sin(animTime * 4 + s.x) * 0.08;
+        ctx.scale(scale, scale);
+
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+        glow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? 11 : 5;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawRocket() {
+        ctx.save();
+        ctx.translate(rocket.x, rocket.y);
+        ctx.rotate(rocket.angle);
+
+        if (state === 'FLYING') {
+          // Flame
+          ctx.fillStyle = slingshotCount >= 3 ? '#facc15' : '#fb923c';
+          ctx.beginPath();
+          ctx.moveTo(-12, -5);
+          ctx.lineTo(-24 - Math.random() * 8, 0);
+          ctx.lineTo(-12, 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Fins
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(-8, -7);
+        ctx.lineTo(-14, -14);
+        ctx.lineTo(-3, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-8, 7);
+        ctx.lineTo(-14, 14);
+        ctx.lineTo(-3, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        // Body
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = '#ffedd5';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Window
+        ctx.fillStyle = '#bae6fd';
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(4, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawFrame() {
+        const lvl = currentLevel();
+        drawBackground();
+
+        // Faint ghost trail of previous shot
+        if (lastGhostTrail.length > 2) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 8]);
+          ctx.beginPath();
+          lastGhostTrail.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Launchpad subtle ring
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(lvl.launch.x, lvl.launch.y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Live trajectory preview when aiming
+        if (state === 'AIM' && drag.active) {
+          const v = computeLaunchVelocity();
+          if (v.power >= 0.06) {
+            const pts = computePreviewPoints(v.vx, v.vy);
+            ctx.save();
+            pts.forEach((pt, idx) => {
+              const alpha = Math.max(0.15, 0.92 - idx / pts.length);
+              ctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, idx % 3 === 0 ? 3.2 : 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+
+            // Slingshot band visual
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(drag.startX, drag.startY);
+            ctx.lineTo(drag.curX, drag.curY);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(251, 146, 60, 0.8)';
+            ctx.beginPath();
+            ctx.arc(drag.startX, drag.startY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffedd5';
+            ctx.beginPath();
+            ctx.arc(drag.curX, drag.curY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Active flight trail
+        if (trail.length > 2) {
+          ctx.save();
+          ctx.strokeStyle = slingshotCount >= 3 ? '#facc15' : '#fdba74';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          trail.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Pulses (slingshot & bumper waves)
+        for (const p of bumperPulses) {
+          ctx.save();
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = p.alpha;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        lvl.bodies.forEach(drawBody);
+        drawGoalMoon(lvl.goal);
+        starsState.forEach(drawStar);
+
+        if (state !== 'CRASHED') drawRocket();
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // ---- Main Loop ----
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        animTime += dt;
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastPill.classList.add('hidden');
+        }
+
+        for (let i = bumperPulses.length - 1; i >= 0; i--) {
+          const p = bumperPulses[i];
+          p.r += 110 * dt;
+          p.alpha -= 1.8 * dt;
+          if (p.alpha <= 0) bumperPulses.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          if (p.life >= p.maxLife) particles.splice(i, 1);
+        }
+
+        if (state === 'CRASHED') {
+          crashTimer -= dt;
+          if (crashTimer <= 0) resetShot(false);
+        }
+
+        acc += dt;
+        while (acc >= FIXED_DT) {
+          fixedStep(FIXED_DT);
+          acc -= FIXED_DT;
+        }
+
+        drawFrame();
+        requestAnimationFrame(loop);
+      }
+
+      loadLevel(0, false);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

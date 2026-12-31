@@ -26,7 +26,7 @@
   </style>
 </head>
 <body class="min-h-screen antialiased px-4 py-6 sm:px-6 sm:py-10">
-  <div class="max-w-5xl mx-auto space-y-8">
+  <div class="max-w-6xl mx-auto space-y-8">
 
     <!-- Header -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[var(--border)]">
@@ -39,7 +39,7 @@
             Web Games Studio
           </h1>
           <p class="text-sm text-slate-400">
-            Jeux web créatifs · <span class="text-cyan-300 font-semibold">100 % jouables sur iPad (tactile)</span> &amp; desktop
+            3 jeux web créatifs · <span class="text-cyan-300 font-semibold">100 % jouables sur iPad (tactile)</span> &amp; desktop
           </p>
         </div>
       </div>
@@ -62,16 +62,16 @@
       </div>
     </header>
 
-    <!-- Playable Games Section -->
+    <!-- Playable Games Section (All 3 Games) -->
     <section class="space-y-4">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
         <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">
-          Jouables maintenant (2 jeux)
+          Jouables maintenant (3 jeux)
         </h2>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Echo Heist -->
         <article class="bg-[#111a2e] border-2 border-cyan-500/40 rounded-3xl overflow-hidden shadow-2xl shadow-cyan-950/30 flex flex-col">
           <div class="relative aspect-video bg-slate-950">
@@ -80,32 +80,32 @@
               alt="Echo Heist — jeu de braquage temporel solo-coop"
               class="w-full h-full object-cover"
             />
-            <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span class="px-2.5 py-1 rounded-full bg-slate-950/85 border border-cyan-400/50 text-cyan-300 text-xs font-bold backdrop-blur-sm">
                 Niveau 1
               </span>
               <span class="px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-400/50 text-emerald-300 text-xs font-bold backdrop-blur-sm">
-                Tactile iPad · 360°
+                Tactile 360°
               </span>
             </div>
           </div>
 
-          <div class="p-6 flex flex-col justify-between gap-5 flex-1">
-            <div class="space-y-2.5">
+          <div class="p-5 flex flex-col justify-between gap-5 flex-1">
+            <div class="space-y-2">
               <p class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">
-                Action-Puzzle Arcade · Boucles de 10 s
+                Action-Puzzle · Boucles 10 s
               </p>
-              <h3 class="text-2xl font-black tracking-tight text-white">
+              <h3 class="text-xl font-black tracking-tight text-white">
                 ECHO HEIST
               </h3>
               <p class="text-sm text-slate-300 leading-relaxed">
-                Synchronisez vos clones fantômes sur les dalles de pression, distrayez le garde robotique avec un leurre sonore et volez le diamant sans provoquer de Paradoxe !
+                Synchronisez vos clones fantômes sur les dalles de pression, distrayez le garde avec un leurre et volez le diamant sans Paradoxe !
               </p>
             </div>
 
             <a
               href="./games/echo-heist/"
-              class="min-h-[54px] w-full px-6 py-3 rounded-2xl bg-cyan-400 text-slate-950 text-base font-extrabold tracking-tight hover:bg-cyan-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+              class="min-h-[52px] w-full px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 text-sm font-extrabold tracking-tight hover:bg-cyan-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
             >
               Jouer maintenant →
             </a>
@@ -120,70 +120,78 @@
               alt="Alchimot — Duel de mots et physique élémentaire"
               class="w-full h-full object-cover"
             />
-            <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span class="px-2.5 py-1 rounded-full bg-stone-950/85 border border-amber-400/50 text-amber-300 text-xs font-bold backdrop-blur-sm">
                 Duel 90 s
               </span>
               <span class="px-2.5 py-1 rounded-full bg-stone-950/85 border border-emerald-400/50 text-emerald-300 text-xs font-bold backdrop-blur-sm">
-                Jouable sur iPad · Tactile
+                Tactile iPad
               </span>
             </div>
           </div>
 
-          <div class="p-6 flex flex-col justify-between gap-5 flex-1">
-            <div class="space-y-2.5">
+          <div class="p-5 flex flex-col justify-between gap-5 flex-1">
+            <div class="space-y-2">
               <p class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
-                Word-Battler Tactique · Physique
+                Word-Battler · Physique
               </p>
-              <h3 class="text-2xl font-black tracking-tight text-amber-50">
+              <h3 class="text-xl font-black tracking-tight text-amber-50">
                 ALCHIMOT
               </h3>
               <p class="text-sm text-stone-300 leading-relaxed">
-                Affrontez Alphonse en formant des mots français sur une balance instable ! Maîtrisez les tuiles Feu, Glace, Vent, Plomb et Foudre sans faire basculer les plateaux.
+                Affrontez Alphonse en formant des mots français sur une balance instable avec les tuiles Feu, Glace, Vent, Plomb et Foudre.
               </p>
             </div>
 
             <a
               href="./games/alchimot/"
-              class="min-h-[54px] w-full px-6 py-3 rounded-2xl bg-amber-400 text-stone-950 text-base font-extrabold tracking-tight hover:bg-amber-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
+              class="min-h-[52px] w-full px-5 py-3 rounded-2xl bg-amber-400 text-stone-950 text-sm font-extrabold tracking-tight hover:bg-amber-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
+            >
+              Jouer maintenant →
+            </a>
+          </div>
+        </article>
+
+        <!-- Tiny Planet Express -->
+        <article class="bg-[#11162e] border-2 border-orange-400/45 rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/40 flex flex-col md:col-span-2 lg:col-span-1">
+          <div class="relative aspect-video bg-indigo-950">
+            <img
+              src="./docs/assets/tiny_planet_express.jpg"
+              alt="Tiny Planet Express — Logistique orbitale par gravité"
+              class="w-full h-full object-cover"
+            />
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-slate-950/85 border border-orange-400/50 text-orange-300 text-xs font-bold backdrop-blur-sm">
+                3 niveaux
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-400/50 text-emerald-300 text-xs font-bold backdrop-blur-sm">
+                Tactile · 1 doigt
+              </span>
+            </div>
+          </div>
+
+          <div class="p-5 flex flex-col justify-between gap-5 flex-1">
+            <div class="space-y-2">
+              <p class="text-xs font-mono uppercase tracking-wider text-orange-300 font-bold">
+                Puzzle-Arcade · Gravité
+              </p>
+              <h3 class="text-xl font-black tracking-tight text-white">
+                TINY PLANET EXPRESS
+              </h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Livrez des colis entre planètes miniatures grâce à l'effet fronde, aux trous noirs et aux satellites-trampolines !
+              </p>
+            </div>
+
+            <a
+              href="./games/tiny-planet-express/"
+              class="min-h-[52px] w-full px-5 py-3 rounded-2xl bg-orange-400 text-slate-950 text-sm font-extrabold tracking-tight hover:bg-orange-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20"
             >
               Jouer maintenant →
             </a>
           </div>
         </article>
       </div>
-    </section>
-
-    <!-- Upcoming Concept -->
-    <section class="space-y-3">
-      <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">
-        Prochain concept (en conception)
-      </h2>
-
-      <article class="bg-[#111a2e] border border-[#28354f] rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        <div class="md:col-span-5 relative aspect-video md:aspect-auto bg-slate-950">
-          <img
-            src="./docs/assets/tiny_planet_express.jpg"
-            alt="Tiny Planet Express — Logistique orbitale par gravité"
-            class="w-full h-full object-cover opacity-90"
-          />
-          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 border border-violet-400/50 text-violet-300 text-xs font-bold backdrop-blur-sm">
-            Concept
-          </span>
-        </div>
-        <div class="md:col-span-7 p-6 flex flex-col justify-center gap-2">
-          <p class="text-xs font-mono uppercase tracking-wider text-violet-400 font-semibold">
-            Puzzle-Arcade Physique · 1–2 min
-          </p>
-          <h3 class="text-xl font-extrabold text-white">TINY PLANET EXPRESS</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">
-            Livrez des colis entre planètes miniatures en utilisant uniquement l'effet fronde de la gravité, les trous noirs et les satellites-trampolines.
-          </p>
-          <p class="text-xs text-slate-500 pt-1">
-            Contrôle iPad prévu : fronde tactile à un seul doigt.
-          </p>
-        </div>
-      </article>
     </section>
 
     <!-- Footer -->
