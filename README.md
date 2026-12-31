@@ -25,8 +25,10 @@ web-games-studio/
 │   └── assets/                # Screenshots de référence des 3 concepts
 └── games/
     ├── README.md              # Liste des jeux et checklist iPad
-    └── echo-heist/
-        └── index.html         # Echo Heist — Niveau 1 (jouable sur iPad & desktop)
+    ├── echo-heist/
+    │   └── index.html         # Echo Heist — Niveau 1 (jouable sur iPad & desktop)
+    └── alchimot/
+        └── index.html         # Alchimot — Duel élémentaire (jouable sur iPad & desktop)
 ```
 
 ## Catalogue des jeux
@@ -34,7 +36,7 @@ web-games-studio/
 | Jeu | Genre | Statut actuel | Documentation | Jouer |
 | :--- | :--- | :--- | :--- | :--- |
 | **Echo Heist** | Action-Puzzle Arcade (boucles temporelles) | **Prototype jouable — Niveau 1** (tactile iPad OK) | [Idées](./docs/idees-jeux.md#1-echo-heist--braquage-temporel-solo-coop) · [Avancement](./docs/avancement.md) | [`games/echo-heist/index.html`](./games/echo-heist/index.html) |
-| **Alchimot** | Word-Battler Tactique & Physique | **Concept & maquette visuelle** | [Idées](./docs/idees-jeux.md#2-alchimot--duel-de-mots--physique-élémentaire) · [Avancement](./docs/avancement.md) | À venir |
+| **Alchimot** | Word-Battler Tactique & Physique | **Prototype jouable** (tactile iPad OK) | [Idées](./docs/idees-jeux.md#2-alchimot--duel-de-mots--physique-élémentaire) · [Avancement](./docs/avancement.md) | [`games/alchimot/index.html`](./games/alchimot/index.html) |
 | **Tiny Planet Express** | Puzzle-Arcade Physique Orbitale | **Concept & maquette visuelle** | [Idées](./docs/idees-jeux.md#3-tiny-planet-express--logistique-orbitale-par-gravité) · [Avancement](./docs/avancement.md) | À venir |
 
 ## Lancer un jeu en local

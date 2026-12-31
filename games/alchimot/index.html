@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ALCHIMOT — Duel de Mots &amp; Physique Élémentaire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #120e0c;
+      --card: #1d1612;
+      --border: #3d2e24;
+      --card-border: #2e221b;
+      --foreground: #f8f3eb;
+      --muted-foreground: #b8a593;
+      --primary: #f59e0b;
+      --primary-foreground: #1c1208;
+      --secondary: #2b211a;
+      --secondary-foreground: #f3e8d9;
+      --error: #f43f5e;
+    }
+    canvas,
+    .tile-tray {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    button,
+    .tile-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    @keyframes shakeBench {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-bench {
+      animation: shakeBench 0.35s ease-in-out;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
+    }
+    .hint-pulse {
+      animation: hintPulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.75); opacity: 0.2; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .tile-pop {
+      animation: popIn 140ms ease-out;
+    }
+
+    /* Elemental tile accents */
+    .el-bois {
+      border-color: #92633d;
+      background: linear-gradient(180deg, #5c3d26 0%, #3d2717 100%);
+      color: #fef3c7;
+    }
+    .el-feu {
+      border-color: #f97316;
+      background: linear-gradient(180deg, #7c2d12 0%, #431407 100%);
+      color: #ffedd5;
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.35);
+    }
+    .el-glace {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+      color: #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .el-vent {
+      border-color: #34d399;
+      background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+      color: #d1fae5;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
+    }
+    .el-plomb {
+      border-color: #94a3b8;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f1f5f9;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .el-foudre {
+      border-color: #facc15;
+      background: linear-gradient(180deg, #713f12 0%, #422006 100%);
+      color: #fef9c3;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-4xl mx-auto space-y-3">
+
+    <!-- Top Duel HUD -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0">
+            AL
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground)] truncate">
+              ALCHIMOT <span class="font-medium text-[var(--muted-foreground)]">— Duel Élémentaire</span>
+            </h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">
+              Formez des mots français sans faire basculer la balance
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="hud-combo" class="px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-mono font-bold tabular-nums">
+            COMBO ×1
+          </div>
+          <div id="hud-score" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums">
+            0 pts
+          </div>
+          <div id="hud-timer" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums min-w-[60px] text-center">
+            90 s
+          </div>
+          <button
+            id="btn-sound"
+            type="button"
+            onclick="toggleSound()"
+            class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 transition"
+          >
+            Son ON
+          </button>
+          <button
+            type="button"
+            onclick="resetGame()"
+            class="px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-85 transition"
+          >
+            Rejouer
+          </button>
+        </div>
+      </div>
+
+      <!-- Health & Rival Charge Bars -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Player HP -->
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-[var(--foreground)]">Vous</span>
+            <span id="player-hp-text" class="font-mono tabular-nums text-[var(--foreground)]">100 / 100 PV</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-[var(--card)] border border-[var(--card-border)] overflow-hidden">
+            <div id="player-hp-bar" class="h-full rounded-full transition-[width] duration-200" style="width: 100%; background-color: #22c55e;"></div>
+          </div>
+        </div>
+
+        <!-- Rival HP + Charge -->
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-[var(--foreground)]">Alphonse <span class="text-[var(--muted-foreground)] font-medium">(Rival)</span></span>
+            <span id="rival-hp-text" class="font-mono tabular-nums text-[var(--foreground)]">100 / 100 PV</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-[var(--card)] border border-[var(--card-border)] overflow-hidden">
+            <div id="rival-hp-bar" class="h-full rounded-full transition-[width] duration-200" style="width: 100%; background-color: #f43f5e;"></div>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <span class="shrink-0">Sort rival :</span>
+            <div class="h-1.5 flex-1 rounded-full bg-[var(--card)] overflow-hidden">
+              <div id="rival-charge-bar" class="h-full rounded-full transition-[width] duration-100" style="width: 0%; background-color: #f59e0b;"></div>
+            </div>
+            <span id="rival-charge-text" class="font-mono tabular-nums w-8 text-right">11s</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Animated Balance Scale Canvas -->
+    <div id="bench-wrap" class="relative bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2 sm:p-3 shadow-sm space-y-2">
+      <div class="relative aspect-[760/210] w-full rounded-xl overflow-hidden border border-[var(--card-border)]">
+        <canvas id="balance-canvas" width="760" height="210" class="w-full h-full block"></canvas>
+
+        <!-- Floating Feedback Banner -->
+        <div
+          id="toast-banner"
+          class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-lg border whitespace-nowrap"
+          style="background: rgba(20, 14, 10, 0.9); color: #fef3c7; border-color: #f59e0b;"
+        >
+          COMBO !
+        </div>
+      </div>
+
+      <!-- Status & Predicted Balance Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <span id="balance-status" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] font-semibold text-[var(--foreground)]">
+          Équilibre sûr (0°)
+        </span>
+        <span id="event-line" class="text-[var(--muted-foreground)] font-medium truncate">
+          Touchez les tuiles pour assembler un mot (3 lettres min.)
+        </span>
+      </div>
+    </div>
+
+    <!-- Word Assembly Bar & Action Buttons -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <!-- Assembled Word Slots -->
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Mot en cours
+            </span>
+            <span id="word-preview" class="font-mono font-semibold text-[var(--foreground)] truncate">
+              —
+            </span>
+          </div>
+          <div
+            id="word-tray"
+            class="min-h-[64px] p-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex flex-wrap items-center gap-2"
+          >
+            <span class="text-xs text-[var(--muted-foreground)] italic px-1">
+              Sélectionnez des lettres sur les plateaux ci-dessous…
+            </span>
+          </div>
+        </div>
+
+        <!-- Big iPad-friendly Cast Button -->
+        <button
+          id="btn-cast"
+          type="button"
+          onclick="castWord()"
+          disabled
+          class="min-h-[58px] sm:w-36 px-5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm sm:text-base font-black tracking-tight hover:opacity-90 active:scale-[0.97] transition disabled:opacity-35 shrink-0 shadow-sm"
+        >
+          LANCER !
+        </button>
+      </div>
+
+      <!-- Secondary Tactile Actions -->
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          id="btn-clear"
+          type="button"
+          onclick="clearSelection()"
+          class="min-h-[46px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-semibold text-[var(--foreground)] hover:opacity-85 active:scale-[0.98] transition"
+        >
+          Effacer
+        </button>
+        <button
+          id="btn-hint"
+          type="button"
+          onclick="showHint()"
+          class="min-h-[46px] px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs sm:text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition"
+        >
+          Indice 💡
+        </button>
+        <button
+          id="btn-shuffle"
+          type="button"
+          onclick="shuffleSomeTiles()"
+          class="min-h-[46px] px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs sm:text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition disabled:opacity-40"
+        >
+          Mélanger
+        </button>
+      </div>
+    </section>
+
+    <!-- Two-Pan Tactile Letter Trays -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Left Pan -->
+      <div class="tile-tray bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold uppercase tracking-wider text-[var(--foreground)]">Plateau Gauche</span>
+          <span id="left-weight-badge" class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] font-mono font-bold tabular-nums text-[var(--foreground)]">
+            0 g
+          </span>
+        </div>
+        <div id="left-pan" class="flex flex-wrap justify-center gap-2 min-h-[70px]"></div>
+      </div>
+
+      <!-- Right Pan -->
+      <div class="tile-tray bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold uppercase tracking-wider text-[var(--foreground)]">Plateau Droit</span>
+          <span id="right-weight-badge" class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] font-mono font-bold tabular-nums text-[var(--foreground)]">
+            0 g
+          </span>
+        </div>
+        <div id="right-pan" class="flex flex-wrap justify-center gap-2 min-h-[70px]"></div>
+      </div>
+    </section>
+
+    <!-- Elemental Legend -->
+    <footer class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--muted-foreground)]">
+      <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">🔥 <strong>Feu</strong> : +6 dég.</span>
+      <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">❄️ <strong>Glace</strong> : gèle la balance</span>
+      <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">🌪️ <strong>Vent</strong> : rééquilibre</span>
+      <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">⚖️ <strong>Plomb (4g)</strong> : ×1,5 dég.</span>
+      <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">⚡ <strong>Foudre</strong> : ×2 score/dég.</span>
+      <span class="w-full text-center pt-0.5">Astuce : sur PC, vous pouvez aussi taper les lettres au clavier (<code>Entrée</code> = lancer, <code>⌫</code> = retirer).</span>
+    </footer>
+
+  </div>
+
+  <!-- End Game Overlay -->
+  <div
+    id="end-overlay"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    style="background: rgba(10, 8, 6, 0.72); backdrop-filter: blur(4px);"
+  >
+    <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <p id="end-sub" class="text-xs font-mono uppercase tracking-widest text-[var(--muted-foreground)]">
+          Duel terminé
+        </p>
+        <h2 id="end-title" class="text-2xl font-black tracking-tight text-[var(--foreground)]">
+          VICTOIRE !
+        </h2>
+        <p id="end-desc" class="text-xs text-[var(--muted-foreground)]">
+          Vous avez vaincu Alphonse par la puissance des mots !
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+          <p class="text-xs text-[var(--muted-foreground)]">Score</p>
+          <p id="end-score" class="text-base font-black font-mono tabular-nums text-[var(--foreground)]">0</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+          <p class="text-xs text-[var(--muted-foreground)]">Combo</p>
+          <p id="end-combo" class="text-base font-black font-mono tabular-nums text-[var(--foreground)]">×1</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+          <p class="text-xs text-[var(--muted-foreground)]">Meilleur</p>
+          <p id="end-best" class="text-sm font-black font-mono text-[var(--foreground)] truncate">—</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="resetGame()"
+        class="min-h-[50px] w-full px-5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold hover:opacity-90 active:scale-[0.98] transition"
+      >
+        Rejouer un duel
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---- Curated French Lexicon (3 to 8 letters, uppercase unaccented) ----
+      const RAW_WORDS = [
+        // Alchemy & elements
+        'ORAGE','FEU','FEUX','EAU','EAUX','VENT','VENTS','GLACE','PLOMB','FOUDRE','MAGIE','SORT','SORTS',
+        'MAGE','MAGES','RAGE','GARE','AGE','AGES','LUNE','SOLEIL','FIOLE','ELIXIR','POIDS','CRISTAL',
+        'FLAMME','PIERRE','METAL','BOIS','SABLE','TERRE','MER','MERS','AIR','AIRS','CIEL','NUIT','NUITS',
+        'JOUR','JOURS','ROUGE','BLEU','VERT','NOIR','BLANC','GRIS','ROSE','DORE','BRUN','JAUNE','OR',
+        'ARGENT','CUIVRE','FER','ACIER','SOUFRE','SEL','SELS','MIEL','CIRE','HUILE','VAPEUR','BRUME',
+        'NUAGE','PLUIE','NEIGE','GRELE','GEL','GIVRE','ONDE','ONDES','FLOT','VAGUE','LAVE','BRAISE',
+        'CENDRE','FUMEE','ECLAIR','TONNERRE','ASTRE','ETOILE','COMETE','SOLAR','LUNAR','AURA','RUNE',
+        'POTION','PHIOLE','ALAMBIC','CREUSET','BALANCE','PLATEAU','MORTIER','PILON','HERBE','RACINE',
+        'FLEUR','GRAINE','FEUILLE','ARBRE','FORET','BOULE','SPHERE','PRISME','GEMME','RUBIS','SAPHIR',
+        'AMBRE','OPALE','QUARTZ','PERLE','DIAMANT','VERRE','ECRIN','COFFRE','CLE','CLEF','SCEAU',
+        // Common French nouns, verbs, adjectives (balanced vowels/consonants)
+        'AMI','AMIE','AMIS','AMOUR','AIME','AIMER','ALLER','ANGE','ANIMAL','ANNEE','ARME','ARMEE','ART',
+        'ARTS','AS','AVEC','AVIS','AXE','BAC','BAL','BALLE','BANC','BORD','BOTTE','BOUT','BRAS','BRUIT',
+        'BRUN','BUS','BUT','CAGE','CAMP','CAP','CAR','CARTE','CASE','CAVE','CENT','CERF','CHAIR','CHAMP',
+        'CHANT','CHAR','CHAT','CHAUD','CHEF','CHER','CHOSE','CLAIR','CLEF','CLOS','CLOU','CLUB','CODE',
+        'COEUR','COIN','COL','COMTE','CONTE','CORDE','CORPS','COTE','COUP','COUR','COURS','COUT','CRIE',
+        'CRIER','CRISE','CROIX','CRU','CUBE','CUIR','CURE','DAME','DANS','DATE','DEBUT','DENT','DENTS',
+        'DESIR','DEUX','DIABLE','DIEU','DIRE','DIT','DOIGT','DON','DONC','DORE','DORT','DOS','DOUX',
+        'DRAGON','DRAP','DROIT','DUC','DUR','DURE','ECHO','ECOL','ECOLE','ECRIT','EFFET','EGAL','ELAN',
+        'ELLE','EMIR','ENFANT','ENFER','ENTRE','ENVIE','EPEE','EPOQUE','ERRER','ETAT','ETE','ETRE',
+        'FAIRE','FAIT','FAUTE','FAUX','FEMME','FENETRE','FERME','FETE','FEVE','FICHE','FIER','FILE',
+        'FILLE','FILM','FILS','FIN','FINE','FINIR','FIXE','FLOT','FOI','FOIS','FOLIE','FOND','FONTE',
+        'FORCE','FORME','FORT','FORTE','FOU','FOUR','FRAIS','FRERE','FROID','FRUIT','FUIR','FUITE',
+        'GAI','GAIN','GANT','GARDE','GARS','GAUCHE','GAZ','GENS','GENRE','GERME','GESTE','GITE','GLOBE',
+        'GLORIE','GORGE','GOUT','GRAIN','GRAND','GRAS','GRAVE','GREC','GRILLE','GRIS','GROS','GUIDE',
+        'HAINE','HALLE','HAUT','HAUTE','HEROS','HEURE','HIER','HOMME','HONNEUR','HORS','HOTE','HUIT',
+        'IDEE','ILE','ILES','IMAGE','INDEX','INFO','ISLE','ISSUE','IVRE','JARDIN','JEU','JEUX','JEUNE',
+        'JOIE','JOLI','JOLIE','JOUE','JOUER','JUGE','JUGER','JUIN','JUS','JUSTE','LAC','LACS','LAINE',
+        'LAIT','LAME','LAMPE','LANCE','LARGE','LARME','LAVE','LAVER','LEGER','LENT','LENTE','LETTRE',
+        'LEVER','LIEN','LIEU','LIGNE','LION','LIRE','LISSE','LISTE','LIT','LIVRE','LOI','LOIN','LOIS',
+        'LONG','LONGS','LOUER','LOUP','LOURD','LUIRE','LUTTE','LUXE','LYRE','MAIN','MAINS','MAIRE',
+        'MAIS','MAL','MALE','MALIN','MANIE','MARE','MARI','MARS','MASQUE','MASSE','MAT','MATIN','MAUX',
+        'MECHE','MELER','MEME','MENER','MENU','MERE','MERCI','MESSE','META','METRE','MIDI','MIEL','MIEN',
+        'MILLE','MINE','MIRE','MISE','MODE','MOIS','MOINS','MONDE','MONT','MONTE','MORD','MORT','MORTE',
+        'MOT','MOTS','MOU','MOULE','MOURIR','MUET','MUR','MURS','MURE','MUSE','NAGE','NAGER','NAIN',
+        'NATTE','NEF','NERF','NEUF','NEUVE','NEZ','NID','NIER','NOBLE','NOCE','NOEUD','NOM','NOMS',
+        'NORD','NOTE','NOTER','NOUS','NOYER','NUAGE','NUE','NUIT','NUL','OBJET','OCEAN','OEIL','OEUF',
+        'OFFRE','OIE','OMBRE','ONCLE','ONGLE','OPERA','ORAL','ORDRE','ORME','ORNE','ORNER','OS','OSER',
+        'OUEST','OURS','OUTIL','OUVRE','OVALE','PAGE','PAIN','PAIR','PAIX','PALE','PALME','PANNE',
+        'PAPE','PARC','PARE','PARI','PARLE','PART','PAS','PASSE','PATE','PATTE','PAUME','PAUSE','PAVE',
+        'PAYE','PAYER','PAYS','PEAU','PECHE','PEINE','PELER','PELLE','PENAL','PENSE','PENTE','PERD',
+        'PERE','PERTE','PESER','PESTE','PETIT','PEUR','PEUT','PHARE','PHASE','PHOTO','PIANO','PIECE',
+        'PIED','PIEGE','PILE','PILOT','PIN','PIPE','PIRE','PISTE','PITIE','PLACE','PLAGE','PLAIE',
+        'PLAIN','PLAN','PLANT','PLAT','PLATE','PLEIN','PLEUR','PLIE','PLIER','PLUIE','PLUME','PLUS',
+        'POCHE','POEME','POETE','POIL','POINT','POIRE','POIS','POISON','POLE','POLI','POMME','PONT',
+        'PORC','PORT','PORTE','POSE','POSER','POSTE','POT','POUCE','POULE','POUR','PRETE','PRIER',
+        'PRIME','PRINCE','PRISE','PRIX','PROIE','PRUNE','PUCE','PUIS','PUITS','PUR','PURE','QUAI',
+        'QUAND','QUART','QUATRE','QUEL','QUEUE','QUI','RACE','RADE','RADIO','RAIL','RAIRE','RAISON',
+        'RAME','RAMER','RANG','RANGER','RAPE','RARE','RAS','RASER','RAT','RATE','RATER','RAYON','REEL',
+        'REGLE','REGNE','REINE','REINS','RELIE','REND','RENTE','REPOS','REVE','REVER','RICHE','RIDE',
+        'RIEN','RIRE','RIVE','RIVER','ROBE','ROC','ROCHE','ROI','ROIS','ROLE','ROMAN','ROND','RONDE',
+        'ROUE','ROULE','ROUTE','ROUX','ROYAL','RUCHE','RUDE','RUE','RUES','RUINE','RUSE','RUSER',
+        'SAC','SACS','SAGE','SAGES','SAIN','SAINT','SAIS','SALE','SALLE','SALON','SALUT','SANG','SANS',
+        'SANTE','SAPIN','SAUF','SAULE','SAUT','SAUTE','SAUVE','SAVON','SCENE','SCORE','SEC','SECHE',
+        'SEIN','SEIZE','SEMA','SEMIS','SENS','SENT','SEPT','SERF','SERRE','SERT','SEUL','SEULE','SEVE',
+        'SIEGE','SIGNE','SILO','SINGE','SITE','SOEUR','SOIE','SOIF','SOIN','SOIR','SOIT','SOL','SOLDE',
+        'SOMME','SON','SONS','SONDE','SONGE','SONNE','SORT','SOU','SOUCIS','SOUPE','SOURD','SOURIS',
+        'SOUS','SPORT','STADE','STAGE','STAR','STYLE','SUBIR','SUCRE','SUD','SUEUR','SUITE','SUJET',
+        'SUPER','SUR','SURE','TABLE','TACHE','TAILLE','TALON','TAMIS','TANTE','TAPE','TAPIS','TARD',
+        'TARIF','TARTE','TASSE','TAUX','TAXE','TEL','TEMPS','TENIR','TENTE','TENUE','TERME','TERNE',
+        'TEST','TETE','TEXTE','THEME','TIEDE','TIENS','TIERS','TIGE','TIGRE','TIMBRE','TIRE','TIRER',
+        'TISSU','TITRE','TOILE','TOIT','TOMBE','TOME','TON','TONNE','TORDE','TORT','TOT','TOUCH','TOUR',
+        'TOUS','TOUT','TRACE','TRAIN','TRAIT','TRAME','TRES','TRIBU','TRIE','TRIER','TROIS','TRONC',
+        'TROP','TROU','TROUE','TRUE','TUBE','TUER','TUILE','TYPE','UNIE','UNIR','UNITE','URNE','USAGE',
+        'USER','USINE','UTILE','VACHE','VAGUE','VAIN','VAL','VALET','VALSE','VALVE','VAN','VASTE',
+        'VEAU','VEINE','VELO','VENDE','VENIR','VENTRE','VENU','VER','VERBE','VERRE','VERS','VERSE',
+        'VERT','VERTE','VESTE','VEUVE','VICE','VIDE','VIDER','VIE','VIES','VIEUX','VIF','VIGNE','VILLE',
+        'VIN','VINS','VINGT','VISE','VISER','VITAL','VITE','VITRE','VIVE','VIVRE','VOEU','VOIE','VOILE',
+        'VOIR','VOIS','VOIX','VOL','VOLER','VOLE','VOMIR','VOTE','VOTER','VOTRE','VOUS','VOUTE','VRAI',
+        'VRAC','VUE','WAGON','YOGA','ZEBRE','ZERO','ZONE','ZOO',
+        // Extra handy short 3-4 letter French words for smooth combos
+        'AIR','AME','ANE','ARC','ART','AVE','BAL','BAR','BAS','BEC','BEL','BLE','BOL','BON','BOT','BOU',
+        'BRU','BUE','CAP','CAR','CAS','CLE','COL','COQ','COR','COU','CRI','CRU','CUE','DAM','DEN','DES',
+        'DIX','DOI','DON','DOS','DRU','DUC','DUO','DUR','EAU','ECU','ELU','EME','ERA','ERE','EST','ETA',
+        'ETE','EUH','EUX','FAC','FAN','FAR','FEE','FER','FES','FEU','FIC','FIE','FIL','FIN','FIT','FOB',
+        'FOI','FOR','FOU','FUE','FUR','FUS','FUT','GAG','GAI','GAL','GAN','GAP','GARS','GAZ','GEL','GEN',
+        'GIE','GIN','GLU','GNU','GOT','GRE','GUE','GUI','GYM','HAI','HAL','HAN','HAS','HEM','HIC','HIE',
+        'HOI','HOP','HOT','HUE','HUI','HUM','ICI','ILE','ILS','ION','IRA','IRE','ISO','IVE','JAM','JAR',
+        'JET','JEU','JOB','JUS','KIT','KRU','LAB','LAC','LAI','LARD','LAS','LED','LEI','LEM','LES','LEU',
+        'LEZ','LIE','LIN','LIS','LOC','LOI','LOS','LOT','LUE','LUI','LUT','LYS','MAI','MAL','MAN','MAP',
+        'MAR','MAS','MAT','MAX','MEC','MEL','MER','MES','MET','MIE','MIL','MIN','MIR','MIS','MOI','MOL',
+        'MON','MOS','MOT','MOU','MUE','MUR','MUS','MUT','NAI','NAIN','NEE','NEF','NEI','NEO','NES','NET',
+        'NEZ','NIA','NID','NIE','NIF','NIL','NIS','NOE','NOM','NON','NOR','NOS','NOT','NUE','NUI','NUL',
+        'OAR','OAS','ODE','OIE','OIS','OLA','OLE','ONE','ONT','ORA','ORD','ORE','ORS','OSE','OST','OTE',
+        'OUI','OUR','OUT','OVE','PAC','PAF','PAL','PAN','PAR','PAS','PAT','PAU','PAX','PEA','PEC','PEE',
+        'PEN','PER','PES','PET','PEU','PHI','PIC','PIE','PIL','PIN','PIP','PIS','PLI','PLU','POA','POG',
+        'POI','POL','PON','POP','POR','POS','POT','POU','PRE','PRO','PRU','PSA','PSI','PUB','PUE','PUR',
+        'PUS','PUT','PUY','QAT','QUE','QUI','RAB','RAD','RAI','RAM','RAN','RAP','RAS','RAT','RAY','RAZ',
+        'REA','REC','RED','REF','REG','REM','REN','REP','RES','RET','REZ','RIA','RIC','RIE','RIF','RIO',
+        'RIS','RIT','RIZ','ROB','ROC','ROI','ROM','RON','ROS','ROT','ROU','RUE','RUG','RUN','RUT','SAC',
+        'SAG','SAI','SAL','SAM','SAN','SAP','SAS','SAT','SAU','SAX','SEC','SEL','SEN','SEP','SER','SES',
+        'SET','SEX','SIC','SIL','SIN','SIR','SIS','SKI','SOC','SOI','SOL','SOM','SON','SOP','SOT','SOU',
+        'SPA','SPI','SUC','SUE','SUI','SUM','SUN','SUR','SUS','SYL','TAB','TAC','TAG','TAI','TAL','TAN',
+        'TAO','TAP','TAR','TAS','TAT','TAU','TAX','TEC','TEL','TEN','TER','TES','TET','TEX','TIC','TIE',
+        'TIL','TIN','TIP','TIR','TIS','TOC','TOE','TOI','TOL','TOM','TON','TOP','TOR','TOT','TOU','TRI',
+        'TUB','TUE','TUI','TUN','TUR','TUS','TUT','TVA','UNI','URE','URS','USA','USE','VAL','VAN','VAR',
+        'VAS','VEE','VEL','VER','VES','VET','VEU','VEX','VIE','VIF','VIL','VIN','VIR','VIS','VIT','VOG',
+        'VOL','VOS','VUE','WEB','WON','YAK','YEN','YES','YET','ZEN','ZIC','ZIG','ZOB','ZOE','ZOO','ZUT',
+        'ARME','ARTY','AUBE','AUNE','AVIS','AZUR','BABA','BAIN','BANC','BARD','BASE','BAU','BEAU','BEBE',
+        'BIEN','BILLE','BION','BISO','BLOC','BOEUF','BOUT','BREF','BRIE','BRIN','BRIO','BRUT','BUSE',
+        'CADE','CAFE','CAGE','CAIR','CALE','CALME','CAME','CANE','CAPE','CARTE','CAVE','CELT','CERF',
+        'CHAR','CHOU','CHUT','CIRE','CITE','CLAN','CLIC','CLOU','CODE','COIF','COIN','COLA','COMA','CONE',
+        'COQ','CORN','COSE','COTE','COUD','COUP','COUR','CRAC','CRAN','CRIME','CRIN','CUBE','CUIR','CUVE',
+        'DADA','DAME','DART','DATA','DEAL','DECA','DECO','DEFI','DEMI','DENT','DESC','DEUX','DICK','DIET',
+        'DIEU','DIME','DINE','DIRE','DOCU','DOGE','DOLE','DOME','DONE','DORE','DOSE','DOTE','DOUX','DRAG',
+        'DROP','DUEL','DUNE','DUPE','DURE','ECHO','ECOT','ECRU','EDEN','EDIC','EDIT','ELAN','ELUE','EMIS',
+        'EMOU','EPIS','ERBE','EROS','ETAI','ETAL','ETAT','ETRE','ETUI','EURO','EVAS','EXIL','FACE','FADE',
+        'FAIM','FAIT','FAME','FAON','FARD','FARO','FAUX','FEND','FERE','FERT','FETE','FEVE','FIAT','FIEF',
+        'FIEL','FIER','FILE','FILM','FILO','FINE','FION','FIRM','FIXE','FLAN','FLAT','FLIC','FLOP','FLOT',
+        'FLUX','FOIN','FOND','FONT','FOOT','FORT','FOUR','FOVE','FRAC','FRET','FRIC','FRIS','FROC','FUEL',
+        'FUIR','FUME','FUSE','GAGA','GAGE','GALE','GAME','GANG','GARE','GARS','GAVE','GAYS','GEAR','GELA',
+        'GENE','GENS','GERE','GITE','GLEN','GLUT','GOLF','GOND','GONG','GORE','GOUT','GRAS','GREC','GRES',
+        'GRIL','GRIS','GROG','GROS','GRUE','GUET','GURU','HAIE','HALA','HALE','HALL','HALO','HARE','HATE',
+        'HAUT','HERA','HERE','HIER','HOLA','HOME','HONE','HORA','HOTE','HOUE','HUER','HUIT','HUME','ICON',
+        'IDEE','IDOL','ILES','IMAM','INFO','INNE','INOX','IODE','IRIS','ITEM','JADE','JAMA','JARS','JASE',
+        'JAVA','JAZZ','JEAN','JEUN','JEUX','JOIE','JOIN','JOLI','JONA','JOTA','JOUE','JOUR','JUBE','JUGE',
+        'JUIF','JUIN','JUPE','JURE','JURY','JUTE','KAKI','KILT','KIWI','KOLA','LABE','LACE','LADY','LAID',
+        'LAME','LAND','LAPE','LARD','LAVA','LAVE','LENT','LEST','LEUR','LEVE','LIAN','LIAS','LICE','LIEN',
+        'LIER','LIEU','LIFT','LIME','LINO','LION','LIRE','LISE','LIST','LIVE','LOBE','LOFT','LOGE','LOIN',
+        'LOIR','LONG','LOOP','LORD','LORE','LOTO','LOUP','LOVE','LUGE','LUNE','LURE','LUTH','LUXE','LYNX',
+        'MACE','MAGE','MAIL','MAIN','MAIS','MALA','MALE','MALT','MAMA','MAME','MANA','MANS','MARC','MARE',
+        'MARI','MARK','MARS','MATA','MATE','MATH','MAUX','MAXI','MAYO','MELA','MELE','MEME','MENE','MENU',
+        'MERE','META','METS','MIAM','MIDI','MIEL','MIEN','MIKE','MILE','MIME','MINE','MINI','MIRE','MISE',
+        'MITE','MODE','MOIE','MOIS','MOKA','MOLE','MONO','MONT','MORE','MORT','MOTE','MOUE','MOX','MUER',
+        'MULE','MUNI','MURE','MUSE','MYTH','NAGE','NAIN','NANA','NAPE','NARD','NASE','NATT','NAVI','NEF',
+        'NENE','NEON','NERF','NEUF','NEVE','NICH','NIDS','NIER','NIES','NIFE','NODE','NOEL','NOIR','NOIX',
+        'NOMA','NONE','NORD','NORM','NOTE','NOUE','NOVA','NOYE','NUEZ','NUIT','NULS','OBOE','OCRE','ODES',
+        'OEUF','OGRE','OHMS','OING','OINT','OKAY','OLIVE','OMBR','ONDE','ONYX','ONZE','OPAL','OPEN','OPUS',
+        'ORAL','ORBE','ORDI','OREE','ORFE','ORME','ORNE','ORSA','OSER','OSES','OTAR','OTER','OUPS','OURS',
+        'OUST','OVAL','OVIN','OVNI','OXER','OYAT','PAGE','PAIN','PAIR','PAIS','PAIX','PALE','PALI','PAME',
+        'PANA','PANE','PANS','PAPA','PAPE','PARE','PARI','PARC','PARS','PART','PASS','PATE','PATI','PAVE',
+        'PAYE','PAYS','PEAU','PECH','PELE','PENE','PENS','PERC','PERD','PERE','PERI','PERM','PESA','PESE',
+        'PETE','PEUH','PEUR','PEUT','PIAF','PICA','PIED','PIER','PIGE','PILE','PINS','PION','PIPE','PIRE',
+        'PITA','PLAN','PLAT','PLIA','PLIE','PLIS','PLOT','PNEU','POCO','POET','POID','POIL','POIS','POLE',
+        'POLI','POLO','POND','PONT','POOL','PORC','PORE','PORT','POSE','POST','POTE','POUF','POUM','POUR',
+        'PRAT','PRES','PRET','PRIA','PRIE','PRIS','PRIX','PROF','PROM','PROS','PROU','PUCE','PUIS','PULP',
+        'PUMA','PUNK','PURE','PURI','PUSE','PUTE','QUAI','QUEL','QUID','QUIN','QUIT','QUIZ','RACE','RACK',
+        'RADE','RADI','RAGE','RAIE','RAIL','RAIN','RAIS','RALE','RAME','RANG','RANS','RAPA','RAPE','RARE',
+        'RASE','RATA','RATE','RAVI','RAYS','REAC','REAL','REBU','RECU','REEL','REFA','REGE','REIN','RELI',
+        'REMI','REND','RENE','RENS','REPS','REVE','RHEA','RIEN','RIFF','RIFT','RIME','RINS','RIOT','RIRE',
+        'RITE','RIVE','ROBE','ROCK','RODE','ROIS','ROLE','ROME','ROND','ROSE','ROTA','ROTE','ROTI','ROUE',
+        'ROUF','ROUX','RUBI','RUDE','RUER','RUGI','RUME','RUNE','RUSE','SACK','SADE','SAFE','SAGA','SAGE',
+        'SAIN','SAIS','SAKE','SALA','SALE','SALI','SALS','SANA','SAND','SANG','SANS','SAPE','SARI','SATE',
+        'SAUF','SAUL','SAUT','SAXA','SAXE','SCAT','SCIE','SEAL','SEAU','SECT','SEIN','SELS','SEMA','SEME',
+        'SENS','SENT','SEPT','SERA','SERE','SERF','SERG','SERS','SERT','SEUL','SEVE','SEXY','SHOW','SIAM',
+        'SIDA','SIEN','SILA','SILO','SINE','SIRE','SITE','SIXI','SKIE','SLIP','SMOG','SNOB','SOFA','SOIE',
+        'SOIF','SOIN','SOIR','SOIS','SOIT','SOJA','SOLA','SOLE','SOLO','SOMA','SONE','SONS','SONT','SORD',
+        'SORE','SORT','SOTS','SOUD','SOUE','SOUF','SOUK','SOUS','SOYA','SPAS','SPOT','STAR','STEM','STEP',
+        'STOP','STYL','SUCE','SUEZ','SUIF','SUIS','SUIT','SULE','SUPE','SURF','SURE','SURI','SWAN','SYNC',
+        'TACO','TACT','TAFF','TAIE','TAIN','TAIS','TALA','TALE','TALL','TAMA','TANG','TANK','TANT','TAPA',
+        'TAPE','TAPI','TARE','TARI','TARN','TART','TATE','TATI','TAUX','TAXE','TAXI','TECK','TEEN','TELE',
+        'TELS','TEND','TENE','TENS','TENT','TENU','TERE','TERM','TERN','TERR','TEST','TETA','TETE','THAI',
+        'THEM','THES','THON','THOR','TIEN','TIGE','TILT','TIME','TINT','TIRE','TIRS','TISA','TISE','TISS',
+        'TITI','TOFU','TOGE','TOIT','TOLE','TOME','TOND','TONS','TOPE','TOPO','TORD','TORE','TORS','TORT',
+        'TOSE','TOTE','TOUR','TOUS','TOUT','TOUX','TRAC','TRAM','TRAP','TREM','TRES','TRIA','TRIE','TRIO',
+        'TRIS','TROC','TRON','TROP','TROT','TROU','TRUC','TRUS','TSAR','TUBA','TUBE','TUER','TUES','TUILE',
+        'TUNE','TURC','TURF','TUTO','TYPE','TZAR','UHLAN','UNIE','UNIR','UNIS','UNIT','URES','URGE','URNE',
+        'URUS','USAG','USER','USIN','UTIL','VAIN','VAIR','VALS','VAMP','VANE','VANS','VAPE','VARE','VARI',
+        'VASE','VEAU','VECU','VEDA','VELD','VELO','VELU','VEND','VENE','VENT','VENU','VERA','VERB','VERN',
+        'VERS','VERT','VESA','VETE','VETO','VETS','VEXA','VEXE','VICE','VIDE','VIEU','VILE','VINE','VINS',
+        'VINT','VIOL','VIRE','VIRA','VISA','VISE','VITA','VITE','VIVE','VIVO','VOEU','VOIE','VOIR','VOIS',
+        'VOIT','VOIX','VOLA','VOLE','VOLS','VOLT','VOMI','VONT','VOTE','VOUS','VOUT','VRAC','VRAI','VUES',
+        'WATT','WIFI','WILD','WOKS','XERES','YACHT','YARD','YETI','YEUX','YOGA','YOGI','YOYO','YUAN','ZAIN',
+        'ZANI','ZECS','ZELA','ZELE','ZEND','ZERO','ZEST','ZETA','ZINC','ZIST','ZONE','ZOOM','ZOOS','ZOUK',
+      ];
+      const DICT = new Set(RAW_WORDS.filter((w) => w.length >= 3 && w.length <= 9));
+      const DICT_LIST = Array.from(DICT);
+
+      const IMPOSSIBLE_BIGRAMS = [
+        'QX','ZQ','WK','VX','XZ','JK','BV','GX','JX','KX','MX','PX','QJ','QK','QM','QP','QR','QS','QT',
+        'QV','QW','QX','QY','QZ','VF','VG','VJ','VK','VP','VW','WX','WZ','XQ','XW','ZX','ZJ','ZQ',
+      ];
+      const VOWELS = new Set(['A','E','I','O','U','Y']);
+
+      function isInDict(word) {
+        if (DICT.has(word)) return true;
+        if (word.endsWith('S') && DICT.has(word.slice(0, -1))) return true;
+        if (word.endsWith('X') && DICT.has(word.slice(0, -1))) return true;
+        if (word.endsWith('E') && DICT.has(word.slice(0, -1))) return true;
+        if (word.endsWith('ES') && DICT.has(word.slice(0, -2))) return true;
+        return false;
+      }
+
+      function validateFrenchWord(word) {
+        if (!word || word.length < 3) return { ok: false, reason: 'Minimum 3 lettres' };
+        if (isInDict(word)) return { ok: true, dict: true };
+        // Phonetic/syllable check for valid French words not in compact lexicon
+        let hasVowel = false;
+        let consRun = 0;
+        let sameRun = 1;
+        for (let i = 0; i < word.length; i++) {
+          const ch = word[i];
+          if (VOWELS.has(ch)) {
+            hasVowel = true;
+            consRun = 0;
+          } else {
+            consRun++;
+            if (consRun >= 4) return { ok: false, reason: 'Mot non reconnu' };
+          }
+          if (i > 0) {
+            if (word[i] === word[i - 1]) {
+              sameRun++;
+              if (sameRun >= 3) return { ok: false, reason: 'Mot non reconnu' };
+            } else {
+              sameRun = 1;
+            }
+            const bg = word[i - 1] + ch;
+            if (IMPOSSIBLE_BIGRAMS.includes(bg)) return { ok: false, reason: 'Mot non reconnu' };
+          }
+        }
+        if (!hasVowel) return { ok: false, reason: 'Ajoutez une voyelle' };
+        // Extra safety: reject 3-letter words not in DICT if they look random (no common pattern)
+        if (word.length === 3) return { ok: false, reason: 'Mot de 3 lettres non reconnu' };
+        return { ok: true, dict: false };
+      }
+
+      // ---- Letter Bag & Elements ----
+      const FRENCH_BAG =
+        'EEEEEEEEEEEEEEEAAAAAAAAAIIIIIIIISSSSSSSNNNNNNRRRRRRTTTTTTUUUUUUOOOOOOLLLLLLDDDDMMMCCCPPPBBBVVVFFGGHHJZQ';
+      const LETTER_WEIGHT = {
+        A:1, E:1, I:1, O:1, U:1, N:1, R:1, S:1, T:1, L:1,
+        D:2, G:2, M:2, C:2, P:2, B:2, F:2, V:2,
+        H:3, Y:3, Q:3, J:3, K:3, W:3, X:3, Z:3,
+      };
+      const ELEMENT_META = {
+        bois:   { icon: '',   label: 'Bois',   weightOverride: null },
+        feu:    { icon: '🔥', label: 'Feu',    weightOverride: 2 },
+        glace:  { icon: '❄️', label: 'Glace',  weightOverride: 2 },
+        vent:   { icon: '🌪️', label: 'Vent',   weightOverride: 1 },
+        plomb:  { icon: '⚖️', label: 'Plomb',  weightOverride: 4 },
+        foudre: { icon: '⚡', label: 'Foudre', weightOverride: 2 },
+      };
+
+      // ---- Game Constants ----
+      const GAME_DURATION = 90;
+      const MAX_HP = 100;
+      const RIVAL_ATTACK_INTERVAL = 11.0;
+      const SHUFFLE_COOLDOWN = 10.0;
+      const TIP_ANGLE_DEG = 34;
+      const DEG_PER_GRAM = 4.2;
+
+      // ---- DOM Refs ----
+      const canvas = document.getElementById('balance-canvas');
+      const ctx = canvas.getContext('2d');
+      const benchWrap = document.getElementById('bench-wrap');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudScore = document.getElementById('hud-score');
+      const hudTimer = document.getElementById('hud-timer');
+      const btnSound = document.getElementById('btn-sound');
+      const playerHpText = document.getElementById('player-hp-text');
+      const playerHpBar = document.getElementById('player-hp-bar');
+      const rivalHpText = document.getElementById('rival-hp-text');
+      const rivalHpBar = document.getElementById('rival-hp-bar');
+      const rivalChargeBar = document.getElementById('rival-charge-bar');
+      const rivalChargeText = document.getElementById('rival-charge-text');
+      const balanceStatus = document.getElementById('balance-status');
+      const eventLine = document.getElementById('event-line');
+      const toastBanner = document.getElementById('toast-banner');
+      const wordTray = document.getElementById('word-tray');
+      const wordPreview = document.getElementById('word-preview');
+      const btnCast = document.getElementById('btn-cast');
+      const btnShuffle = document.getElementById('btn-shuffle');
+      const leftPanEl = document.getElementById('left-pan');
+      const rightPanEl = document.getElementById('right-pan');
+      const leftWeightBadge = document.getElementById('left-weight-badge');
+      const rightWeightBadge = document.getElementById('right-weight-badge');
+      const endOverlay = document.getElementById('end-overlay');
+      const endSub = document.getElementById('end-sub');
+      const endTitle = document.getElementById('end-title');
+      const endDesc = document.getElementById('end-desc');
+      const endScore = document.getElementById('end-score');
+      const endCombo = document.getElementById('end-combo');
+      const endBest = document.getElementById('end-best');
+
+      // ---- Web Audio Synth ----
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      ['touchstart', 'pointerdown'].forEach((evt) => {
+        document.addEventListener(evt, () => ensureAudio(), { once: true, passive: true });
+      });
+
+      function playTone(f1, f2, dur, type = 'sine', vol = 0.08) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      function sfxTap() { playTone(520, 680, 0.06, 'triangle', 0.05); }
+      function sfxUndo() { playTone(400, 290, 0.06, 'triangle', 0.04); }
+      function sfxError() { playTone(220, 140, 0.16, 'sawtooth', 0.06); }
+      function sfxCast(hasThunder) {
+        playTone(440, 880, 0.18, 'triangle', 0.08);
+        setTimeout(() => playTone(660, 1180, 0.2, hasThunder ? 'sawtooth' : 'sine', 0.07), 60);
+      }
+      function sfxTip() {
+        playTone(180, 65, 0.42, 'sawtooth', 0.1);
+        setTimeout(() => playTone(120, 50, 0.3, 'square', 0.07), 90);
+      }
+      function sfxRivalHit() { playTone(260, 110, 0.26, 'sawtooth', 0.08); }
+      function sfxWin() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.22, 'triangle', 0.09), i * 95));
+      }
+      function sfxLose() {
+        [330, 294, 247, 196].forEach((f, i) => setTimeout(() => playTone(f, f, 0.24, 'sawtooth', 0.07), i * 110));
+      }
+
+      window.toggleSound = () => {
+        soundEnabled = !soundEnabled;
+        btnSound.textContent = soundEnabled ? 'Son ON' : 'Son OFF';
+      };
+
+      // ---- State ----
+      let tileSeq = 1;
+      let leftPan = [];
+      let rightPan = [];
+      let selected = []; // tile objects currently in word tray (still track .side)
+      let hintIds = new Set();
+
+      let playerHp = MAX_HP;
+      let rivalHp = MAX_HP;
+      let score = 0;
+      let combo = 1;
+      let maxCombo = 1;
+      let bestWord = '';
+      let bestWordScore = 0;
+      let timeLeft = GAME_DURATION;
+      let rivalCharge = 0;
+      let shuffleCd = 0;
+      let freezeTurns = 0;
+      let gameOver = false;
+
+      // Balance spring physics
+      let tiltDeg = 0;
+      let tiltVel = 0;
+      let targetTiltDeg = 0;
+      let particles = [];
+      let lightningFlash = 0;
+      let windSwirl = 0;
+      let toastTimer = 0;
+      let animTime = 0;
+
+      function createTile(side, forcedElement = null, forcedLetter = null) {
+        const letter =
+          forcedLetter || FRENCH_BAG[Math.floor(Math.random() * FRENCH_BAG.length)];
+        let el = forcedElement;
+        if (!el) {
+          const r = Math.random();
+          if (r < 0.08) el = 'feu';
+          else if (r < 0.15) el = 'glace';
+          else if (r < 0.22) el = 'vent';
+          else if (r < 0.29) el = 'plomb';
+          else if (r < 0.34) el = 'foudre';
+          else el = 'bois';
+        }
+        const meta = ELEMENT_META[el];
+        const weight = meta.weightOverride !== null ? meta.weightOverride : (LETTER_WEIGHT[letter] || 1);
+        return { id: tileSeq++, letter, el, weight, side };
+      }
+
+      function ensureBalancedStart() {
+        leftPan = [];
+        rightPan = [];
+        // Seed at least 2 vowels per pan so words flow immediately
+        const vowelList = 'EEAIO';
+        for (let i = 0; i < 7; i++) {
+          const fl = i < 2 ? vowelList[Math.floor(Math.random() * vowelList.length)] : null;
+          const fr = i < 2 ? vowelList[Math.floor(Math.random() * vowelList.length)] : null;
+          leftPan.push(createTile('left', i === 0 ? 'feu' : i === 4 ? 'glace' : null, fl));
+          rightPan.push(createTile('right', i === 1 ? 'foudre' : i === 5 ? 'vent' : null, fr));
+        }
+        // Softly balance weights
+        let guard = 0;
+        while (Math.abs(panWeight(rightPan) - panWeight(leftPan)) > 2 && guard < 10) {
+          const heavier = panWeight(rightPan) > panWeight(leftPan) ? rightPan : leftPan;
+          const heavyIdx = heavier.findIndex((t) => t.el === 'plomb' || t.weight >= 3);
+          if (heavyIdx >= 0) heavier[heavyIdx] = createTile(heavier[heavyIdx].side, 'bois', heavier[heavyIdx].letter);
+          guard++;
+        }
+      }
+
+      function panWeight(pan, excludeIds = null) {
+        let total = 0;
+        for (const t of pan) {
+          if (excludeIds && excludeIds.has(t.id)) continue;
+          total += t.weight;
+        }
+        return total;
+      }
+
+      function showToast(msg, color = '#f59e0b') {
+        toastBanner.textContent = msg;
+        toastBanner.style.borderColor = color;
+        toastBanner.classList.remove('hidden');
+        toastTimer = 2.0;
+      }
+
+      function spawnParticles(x, y, color, count = 18, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 35 + Math.random() * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 40,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.45,
+            color,
+            size: 2.5 + Math.random() * 3.5,
+          });
+        }
+      }
+
+      function triggerShake() {
+        benchWrap.classList.remove('shake-bench');
+        void benchWrap.offsetWidth;
+        benchWrap.classList.add('shake-bench');
+      }
+
+      // ---- Scoring & Preview ----
+      function computeWordMetrics(tiles) {
+        const word = tiles.map((t) => t.letter).join('');
+        const check = validateFrenchWord(word);
+        const elements = new Set(tiles.map((t) => t.el));
+
+        let basePts = tiles.length * 25 + (tiles.length >= 5 ? (tiles.length - 4) * 35 : 0);
+        let baseDmg = tiles.length * 4 + (tiles.length >= 5 ? (tiles.length - 4) * 5 : 0);
+        if (elements.has('feu')) { basePts += 35; baseDmg += 6; }
+        if (elements.has('plomb')) { baseDmg = Math.round(baseDmg * 1.5); }
+        if (elements.has('foudre')) { basePts *= 2; baseDmg *= 2; }
+        basePts = Math.round(basePts * (1 + (combo - 1) * 0.25));
+        baseDmg = Math.round(baseDmg * (1 + (combo - 1) * 0.15));
+
+        const selIds = new Set(tiles.map((t) => t.id));
+        const remL = panWeight(leftPan, selIds);
+        const remR = panWeight(rightPan, selIds);
+        const predDeg = elements.has('vent') ? 0 : (remR - remL) * DEG_PER_GRAM;
+        const willFreeze = freezeTurns > 0 || elements.has('glace');
+
+        return { word, check, elements, pts: basePts, dmg: baseDmg, remL, remR, predDeg, willFreeze };
+      }
+
+      function updateUI() {
+        hudCombo.textContent = `COMBO ×${combo}`;
+        hudScore.textContent = `${score} pts`;
+        hudTimer.textContent = `${Math.ceil(timeLeft)} s`;
+
+        playerHpText.textContent = `${playerHp} / ${MAX_HP} PV`;
+        playerHpBar.style.width = `${(playerHp / MAX_HP) * 100}%`;
+        playerHpBar.style.backgroundColor = playerHp > 45 ? '#22c55e' : playerHp > 22 ? '#f59e0b' : '#f43f5e';
+
+        rivalHpText.textContent = `${rivalHp} / ${MAX_HP} PV`;
+        rivalHpBar.style.width = `${(rivalHp / MAX_HP) * 100}%`;
+
+        const chargePct = Math.min(100, (rivalCharge / RIVAL_ATTACK_INTERVAL) * 100);
+        rivalChargeBar.style.width = `${chargePct}%`;
+        rivalChargeText.textContent = `${Math.max(0, Math.ceil(RIVAL_ATTACK_INTERVAL - rivalCharge))}s`;
+
+        btnShuffle.disabled = gameOver || shuffleCd > 0;
+        btnShuffle.textContent = shuffleCd > 0 ? `Mélanger (${Math.ceil(shuffleCd)}s)` : 'Mélanger';
+
+        const selIds = new Set(selected.map((t) => t.id));
+        const metrics = computeWordMetrics(selected);
+        const curL = panWeight(leftPan);
+        const curR = panWeight(rightPan);
+        targetTiltDeg = freezeTurns > 0 ? 0 : (curR - curL) * DEG_PER_GRAM;
+
+        leftWeightBadge.textContent = selected.length ? `${metrics.remL} g (act. ${curL}g)` : `${curL} g`;
+        rightWeightBadge.textContent = selected.length ? `${metrics.remR} g (act. ${curR}g)` : `${curR} g`;
+
+        // Balance status badge
+        const absPred = Math.abs(metrics.predDeg);
+        if (metrics.willFreeze) {
+          balanceStatus.textContent = '❄️ Gelée (0 risque de bascule)';
+        } else if (metrics.elements.has('vent')) {
+          balanceStatus.textContent = '🌪️ Vent : rééquilibre la balance';
+        } else if (absPred > TIP_ANGLE_DEG) {
+          balanceStatus.textContent = `⚠️ Bascule ! (${metrics.predDeg > 0 ? '+' : ''}${Math.round(metrics.predDeg)}°)`;
+        } else if (absPred > 22) {
+          balanceStatus.textContent = `⚡ Tendu (${metrics.predDeg > 0 ? '+' : ''}${Math.round(metrics.predDeg)}°)`;
+        } else {
+          balanceStatus.textContent = `✅ Équilibre sûr (${metrics.predDeg > 0 ? '+' : ''}${Math.round(metrics.predDeg)}°)`;
+        }
+
+        // Word preview & Cast button
+        if (selected.length === 0) {
+          wordPreview.textContent = '—';
+          btnCast.disabled = true;
+        } else if (metrics.check.ok) {
+          wordPreview.textContent = `${metrics.word} · ${metrics.dmg} dég. · +${metrics.pts} pts`;
+          btnCast.disabled = gameOver;
+        } else {
+          wordPreview.textContent = `${metrics.word} · ${metrics.check.reason}`;
+          btnCast.disabled = true;
+        }
+
+        // Render word tray
+        wordTray.innerHTML = '';
+        if (selected.length === 0) {
+          const span = document.createElement('span');
+          span.className = 'text-xs text-[var(--muted-foreground)] italic px-1';
+          span.textContent = 'Sélectionnez des lettres sur les plateaux ci-dessous…';
+          wordTray.appendChild(span);
+        } else {
+          selected.forEach((tile) => {
+            wordTray.appendChild(makeTileButton(tile, true, false));
+          });
+        }
+
+        // Render pans
+        leftPanEl.innerHTML = '';
+        leftPan.forEach((tile) => {
+          leftPanEl.appendChild(makeTileButton(tile, false, selIds.has(tile.id)));
+        });
+        rightPanEl.innerHTML = '';
+        rightPan.forEach((tile) => {
+          rightPanEl.appendChild(makeTileButton(tile, false, selIds.has(tile.id)));
+        });
+      }
+
+      function makeTileButton(tile, inWordTray, isUsed) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isHint = !inWordTray && !isUsed && hintIds.has(tile.id);
+        btn.className = [
+          'tile-btn tile-pop relative rounded-xl border-2 flex flex-col items-center justify-center font-black transition active:scale-95',
+          `el-${tile.el}`,
+          inWordTray
+            ? 'min-w-[46px] min-h-[50px] px-2 text-lg'
+            : 'min-w-[50px] min-h-[58px] sm:min-w-[56px] sm:min-h-[62px] px-2 text-xl',
+          isUsed ? 'opacity-25 pointer-events-none scale-95' : 'hover:brightness-110 cursor-pointer',
+          isHint ? 'hint-pulse ring-2 ring-yellow-300' : '',
+        ].join(' ');
+
+        const meta = ELEMENT_META[tile.el];
+        const iconSpan = meta.icon
+          ? `<span class="absolute top-0.5 left-1 text-[11px] leading-none">${meta.icon}</span>`
+          : '';
+        btn.innerHTML = `
+          ${iconSpan}
+          <span class="leading-none mt-0.5">${tile.letter}</span>
+          <span class="text-[11px] font-mono font-bold opacity-85 leading-none mt-0.5">${tile.weight}g</span>
+        `;
+        btn.disabled = gameOver || isUsed;
+        btn.addEventListener('click', () => {
+          if (gameOver) return;
+          ensureAudio();
+          hintIds.clear();
+          if (inWordTray) {
+            selected = selected.filter((t) => t.id !== tile.id);
+            sfxUndo();
+          } else {
+            selected.push(tile);
+            sfxTap();
+          }
+          updateUI();
+        });
+        return btn;
+      }
+
+      // ---- Actions ----
+      window.clearSelection = () => {
+        if (selected.length === 0) return;
+        selected = [];
+        hintIds.clear();
+        sfxUndo();
+        updateUI();
+      };
+
+      window.showHint = () => {
+        if (gameOver) return;
+        ensureAudio();
+        const available = [...leftPan, ...rightPan];
+        // Build frequency map with tile id queues
+        const pool = {};
+        for (const t of available) {
+          if (!pool[t.letter]) pool[t.letter] = [];
+          pool[t.letter].push(t);
+        }
+        // Prefer longer words
+        const candidates = DICT_LIST.slice().sort((a, b) => b.length - a.length);
+        for (const w of candidates) {
+          const used = {};
+          let ok = true;
+          const picks = [];
+          for (const ch of w) {
+            const arr = pool[ch];
+            const idx = used[ch] || 0;
+            if (!arr || idx >= arr.length) { ok = false; break; }
+            picks.push(arr[idx]);
+            used[ch] = idx + 1;
+          }
+          if (ok) {
+            hintIds = new Set(picks.map((p) => p.id));
+            selected = [];
+            eventLine.textContent = `💡 Indice : essayez « ${w} » (${w.length} lettres) !`;
+            showToast(`Indice : ${w}`, '#facc15');
+            sfxTap();
+            updateUI();
+            return;
+          }
+        }
+        // Fallback: refresh 3 tiles if no dictionary word matches
+        eventLine.textContent = 'Aucun mot évident trouvé — essayez Mélanger !';
+        sfxError();
+      };
+
+      window.shuffleSomeTiles = () => {
+        if (gameOver || shuffleCd > 0) return;
+        ensureAudio();
+        selected = [];
+        hintIds.clear();
+        shuffleCd = SHUFFLE_COOLDOWN;
+        // Replace 2 random tiles on each pan
+        for (const pan of [leftPan, rightPan]) {
+          for (let k = 0; k < 2; k++) {
+            const idx = Math.floor(Math.random() * pan.length);
+            const side = pan[idx].side;
+            pan[idx] = createTile(side, null, k === 0 && Math.random() < 0.65 ? 'AEIOU'[Math.floor(Math.random() * 5)] : null);
+          }
+        }
+        eventLine.textContent = '4 tuiles renouvelées !';
+        showToast('Plateaux mélangés', '#34d399');
+        windSwirl = 0.8;
+        sfxTap();
+        updateUI();
+      };
+
+      window.castWord = () => {
+        if (gameOver || selected.length < 3) return;
+        ensureAudio();
+        const m = computeWordMetrics(selected);
+        if (!m.check.ok) {
+          sfxError();
+          showToast(m.check.reason, '#f43f5e');
+          return;
+        }
+
+        const usedIds = new Set(selected.map((t) => t.id));
+        leftPan = leftPan.filter((t) => !usedIds.has(t.id));
+        rightPan = rightPan.filter((t) => !usedIds.has(t.id));
+
+        const effectsLog = [];
+        // Elemental triggers
+        if (m.elements.has('feu')) {
+          const allRem = [...leftPan, ...rightPan];
+          if (allRem.length > 0) {
+            const victim = allRem[Math.floor(Math.random() * allRem.length)];
+            if (victim.side === 'left') leftPan = leftPan.filter((t) => t.id !== victim.id);
+            else rightPan = rightPan.filter((t) => t.id !== victim.id);
+            effectsLog.push(`🔥 ${victim.letter} brûlée`);
+          }
+          spawnParticles(380, 100, '#f97316', 22, 180);
+        }
+
+        if (m.elements.has('glace')) {
+          freezeTurns = 1;
+          effectsLog.push('❄️ Balance gelée');
+          spawnParticles(380, 95, '#38bdf8', 22, 140);
+        }
+
+        if (m.elements.has('vent')) {
+          windSwirl = 1.1;
+          tiltDeg *= 0.2;
+          tiltVel = 0;
+          // Refresh up to 2 heavy/consonant tiles into light vowels
+          const heaviest = [...leftPan, ...rightPan].sort((a, b) => b.weight - a.weight).slice(0, 2);
+          for (const h of heaviest) {
+            const newTile = createTile(h.side, 'bois', 'AEIO'[Math.floor(Math.random() * 4)]);
+            if (h.side === 'left') leftPan = leftPan.map((t) => (t.id === h.id ? newTile : t));
+            else rightPan = rightPan.map((t) => (t.id === h.id ? newTile : t));
+          }
+          effectsLog.push('🌪️ Vent apaisant');
+          spawnParticles(380, 105, '#34d399', 20, 160);
+        }
+
+        if (m.elements.has('foudre')) {
+          lightningFlash = 0.6;
+          effectsLog.push('⚡ Foudre ×2');
+          spawnParticles(380, 80, '#facc15', 26, 210);
+        }
+
+        if (m.elements.has('plomb')) {
+          effectsLog.push('⚖️ Plomb ×1,5');
+        }
+
+        // Apply score & damage to Alphonse
+        score += m.pts;
+        rivalHp = Math.max(0, rivalHp - m.dmg);
+        if (m.pts > bestWordScore) {
+          bestWordScore = m.pts;
+          bestWord = m.word;
+        }
+        combo = Math.min(5, combo + 1);
+        maxCombo = Math.max(maxCombo, combo);
+        rivalCharge = Math.max(0, rivalCharge - 2.2); // Slight stagger
+
+        sfxCast(m.elements.has('foudre'));
+
+        // Check tipping AFTER word is removed (before refill!)
+        const diffDeg = (panWeight(rightPan) - panWeight(leftPan)) * DEG_PER_GRAM;
+        let tipped = false;
+        if (freezeTurns > 0) {
+          if (!m.elements.has('glace')) freezeTurns = 0; // consume freeze
+          else freezeTurns = 1; // keep newly cast freeze active until next turn
+        } else if (Math.abs(diffDeg) > TIP_ANGLE_DEG && !m.elements.has('vent')) {
+          tipped = true;
+          playerHp = Math.max(0, playerHp - 12);
+          combo = 1;
+          sfxTip();
+          triggerShake();
+          // Drop 2 tiles off the heavy side
+          const heavyPan = diffDeg > 0 ? rightPan : leftPan;
+          const dropX = diffDeg > 0 ? 590 : 170;
+          for (let d = 0; d < 2 && heavyPan.length > 0; d++) {
+            heavyPan.pop();
+          }
+          spawnParticles(dropX, 150, '#fbbf24', 24, 170);
+          showToast('BASCULE ! -12 PV & combo perdu', '#f43f5e');
+        } else {
+          showToast(`${m.word} ! -${m.dmg} PV${m.elements.has('foudre') ? ' ⚡' : ''}`, '#22d3ee');
+        }
+
+        // Refill both pans back to 7 tiles
+        while (leftPan.length < 7) leftPan.push(createTile('left'));
+        while (rightPan.length < 7) rightPan.push(createTile('right'));
+
+        selected = [];
+        hintIds.clear();
+        eventLine.textContent =
+          effectsLog.length > 0
+            ? `${m.word} → -${m.dmg} PV (${effectsLog.join(' · ')})`
+            : `${m.word} → -${m.dmg} PV sur Alphonse (+${m.pts} pts)`;
+        if (tipped) {
+          eventLine.textContent = `Balance renversée ! -12 PV, mais ${m.word} inflige ${m.dmg} PV.`;
+        }
+
+        updateUI();
+        checkEndState();
+      };
+
+      function rivalAttack() {
+        rivalCharge = 0;
+        const dropLead = Math.random() < 0.55;
+        if (dropLead) {
+          playerHp = Math.max(0, playerHp - 6);
+          // Drop Plomb on the slightly heavier pan for dramatic tension
+          const targetPan = panWeight(rightPan) >= panWeight(leftPan) ? rightPan : leftPan;
+          const side = targetPan === rightPan ? 'right' : 'left';
+          const repIdx = targetPan.findIndex((t) => t.el === 'bois');
+          if (repIdx >= 0) targetPan[repIdx] = createTile(side, 'plomb', targetPan[repIdx].letter);
+          showToast('Alphonse lance Plomb ! -6 PV', '#f59e0b');
+          eventLine.textContent = 'Alphonse a alourdi un plateau avec une tuile Plomb (4g) !';
+          spawnParticles(side === 'right' ? 590 : 170, 110, '#94a3b8', 18, 130);
+        } else {
+          playerHp = Math.max(0, playerHp - 10);
+          showToast('Sort d\'Alphonse ! -10 PV', '#f43f5e');
+          eventLine.textContent = 'Alphonse vous inflige 10 PV ! Ripostez vite !';
+          spawnParticles(180, 120, '#f43f5e', 18, 140);
+        }
+        triggerShake();
+        sfxRivalHit();
+        updateUI();
+        checkEndState();
+      }
+
+      function checkEndState() {
+        if (gameOver) return;
+        if (rivalHp <= 0) {
+          gameOver = true;
+          endSub.textContent = 'Alphonse vaincu !';
+          endTitle.textContent = 'VICTOIRE !';
+          endDesc.textContent = 'Votre alchimie verbale a terrassé votre rival.';
+          endScore.textContent = `${score}`;
+          endCombo.textContent = `×${maxCombo}`;
+          endBest.textContent = bestWord || '—';
+          endOverlay.classList.remove('hidden');
+          sfxWin();
+        } else if (playerHp <= 0 || timeLeft <= 0) {
+          gameOver = true;
+          endSub.textContent = playerHp <= 0 ? 'PV épuisés' : 'Temps écoulé';
+          endTitle.textContent = rivalHp < playerHp ? 'VICTOIRE AUX POINTS !' : 'DÉFAITE !';
+          endDesc.textContent =
+            rivalHp < playerHp
+              ? 'Vous devancez Alphonse à la fin du chrono !'
+              : 'La balance et Alphonse ont eu raison de vous. Retentez votre chance !';
+          endScore.textContent = `${score}`;
+          endCombo.textContent = `×${maxCombo}`;
+          endBest.textContent = bestWord || '—';
+          endOverlay.classList.remove('hidden');
+          if (rivalHp < playerHp) sfxWin();
+          else sfxLose();
+        }
+      }
+
+      window.resetGame = () => {
+        ensureAudio();
+        gameOver = false;
+        playerHp = MAX_HP;
+        rivalHp = MAX_HP;
+        score = 0;
+        combo = 1;
+        maxCombo = 1;
+        bestWord = '';
+        bestWordScore = 0;
+        timeLeft = GAME_DURATION;
+        rivalCharge = 0;
+        shuffleCd = 0;
+        freezeTurns = 0;
+        selected = [];
+        hintIds.clear();
+        tiltDeg = 0;
+        tiltVel = 0;
+        particles = [];
+        endOverlay.classList.add('hidden');
+        eventLine.textContent = 'Touchez les tuiles pour assembler un mot (3 lettres min.)';
+        ensureBalancedStart();
+        updateUI();
+      };
+
+      // ---- Desktop Keyboard Support ----
+      window.addEventListener('keydown', (e) => {
+        if (gameOver) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          castWord();
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          if (selected.length > 0) {
+            selected.pop();
+            hintIds.clear();
+            sfxUndo();
+            updateUI();
+          }
+        } else if (e.key === 'Escape') {
+          clearSelection();
+        } else if (/^[a-zA-Z]$/.test(e.key)) {
+          const ch = e.key.toUpperCase();
+          const selIds = new Set(selected.map((t) => t.id));
+          const match = [...leftPan, ...rightPan].find((t) => t.letter === ch && !selIds.has(t.id));
+          if (match) {
+            ensureAudio();
+            hintIds.clear();
+            selected.push(match);
+            sfxTap();
+            updateUI();
+          }
+        }
+      });
+
+      // ---- Canvas Rendering (Ornate Brass Balance Scale) ----
+      function drawBalance() {
+        const W = canvas.width;
+        const H = canvas.height;
+        const cx = W / 2;
+        const pivotY = 58;
+        const beamHalf = 215;
+
+        // Warm alchemy workbench background
+        const bg = ctx.createRadialGradient(cx, H * 0.45, 30, cx, H * 0.5, W * 0.65);
+        bg.addColorStop(0, '#3a2618');
+        bg.addColorStop(1, '#160f0a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle wooden planks lines
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.08)';
+        ctx.lineWidth = 1;
+        for (let y = 30; y < H; y += 36) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // Danger tilt arc around pivot
+        ctx.save();
+        ctx.translate(cx, pivotY);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([4, 4]);
+        const tipRad = (TIP_ANGLE_DEG * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56, Math.PI / 2 - tipRad, Math.PI / 2 + tipRad);
+        ctx.stroke();
+        ctx.restore();
+
+        // Central brass pedestal
+        const pedGrad = ctx.createLinearGradient(cx - 16, pivotY, cx + 16, H - 14);
+        pedGrad.addColorStop(0, '#fde68a');
+        pedGrad.addColorStop(0.5, '#d97706');
+        pedGrad.addColorStop(1, '#78350f');
+        ctx.fillStyle = pedGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, pivotY);
+        ctx.lineTo(cx + 7, pivotY);
+        ctx.lineTo(cx + 15, H - 22);
+        ctx.lineTo(cx - 15, H - 22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Base plate
+        ctx.beginPath();
+        ctx.roundRect(cx - 64, H - 24, 128, 14, 7);
+        ctx.fill();
+
+        // Pivoting beam
+        const rad = (Math.max(-42, Math.min(42, tiltDeg)) * Math.PI) / 180;
+        const leftX = cx - Math.cos(rad) * beamHalf;
+        const leftY = pivotY - Math.sin(rad) * beamHalf;
+        const rightX = cx + Math.cos(rad) * beamHalf;
+        const rightY = pivotY + Math.sin(rad) * beamHalf;
+
+        ctx.save();
+        ctx.strokeStyle = freezeTurns > 0 ? '#7dd3fc' : '#f59e0b';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = freezeTurns > 0 ? '#38bdf8' : '#d97706';
+        ctx.shadowBlur = freezeTurns > 0 ? 16 : 8;
+        ctx.beginPath();
+        ctx.moveTo(leftX, leftY);
+        ctx.lineTo(rightX, rightY);
+        ctx.stroke();
+
+        // Center pivot jewel
+        ctx.fillStyle = freezeTurns > 0 ? '#38bdf8' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx, pivotY, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw left & right hanging pans
+        const selIds = new Set(selected.map((t) => t.id));
+        const curL = panWeight(leftPan);
+        const curR = panWeight(rightPan);
+        const remL = panWeight(leftPan, selIds);
+        const remR = panWeight(rightPan, selIds);
+
+        drawPan(leftX, leftY, 'GAUCHE', curL, remL, selected.length > 0, freezeTurns > 0);
+        drawPan(rightX, rightY, 'DROIT', curR, remR, selected.length > 0, freezeTurns > 0);
+
+        // Wind swirl overlay
+        if (windSwirl > 0) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(52, 211, 153, ${windSwirl * 0.6})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, H * 0.5, 90 + (1 - windSwirl) * 80, animTime * 6, animTime * 6 + Math.PI * 1.3);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Lightning flash
+        if (lightningFlash > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(254, 240, 138, ${lightningFlash * 0.35})`;
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = `rgba(254, 249, 195, ${lightningFlash})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + 15, 0);
+          ctx.lineTo(cx - 12, 55);
+          ctx.lineTo(cx + 22, 95);
+          ctx.lineTo(cx - 8, 170);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Angle readout pill at bottom center
+        const absTilt = Math.abs(tiltDeg);
+        ctx.save();
+        ctx.fillStyle = absTilt > 26 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(20, 14, 10, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 46, 12, 92, 24, 12);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${tiltDeg >= 0 ? '+' : ''}${Math.round(tiltDeg)}°`, cx, 24);
+        ctx.restore();
+      }
+
+      function drawPan(px, py, label, weight, predWeight, hasSel, frozen) {
+        const drop = 66;
+        const panY = py + drop;
+        const panW = 104;
+
+        ctx.save();
+        // Chains
+        ctx.strokeStyle = frozen ? 'rgba(125, 211, 252, 0.85)' : 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - panW * 0.42, panY);
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + panW * 0.42, panY);
+        ctx.stroke();
+
+        // Dish
+        const dishGrad = ctx.createLinearGradient(px, panY - 6, px, panY + 18);
+        dishGrad.addColorStop(0, frozen ? '#bae6fd' : '#fde68a');
+        dishGrad.addColorStop(1, frozen ? '#0284c7' : '#b45309');
+        ctx.fillStyle = dishGrad;
+        ctx.beginPath();
+        ctx.moveTo(px - panW / 2, panY);
+        ctx.lineTo(px + panW / 2, panY);
+        ctx.quadraticCurveTo(px + panW * 0.35, panY + 20, px, panY + 20);
+        ctx.quadraticCurveTo(px - panW * 0.35, panY + 20, px - panW / 2, panY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Weight label floating in dish
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 14px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(hasSel ? `${predWeight}g` : `${weight}g`, px, panY - 12);
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.72)';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.fillText(label, px, panY + 13);
+        ctx.restore();
+      }
+
+      // ---- Main Loop ----
+      let lastTs = performance.now();
+      let hudTick = 0;
+
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        animTime += dt;
+
+        // Spring physics for beam tilt
+        const springK = 36;
+        const damping = 6.5;
+        const clampedTarget = Math.max(-42, Math.min(42, targetTiltDeg));
+        const acc = (clampedTarget - tiltDeg) * springK - tiltVel * damping;
+        tiltVel += acc * dt;
+        tiltDeg += tiltVel * dt;
+
+        if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 2.2);
+        if (windSwirl > 0) windSwirl = Math.max(0, windSwirl - dt * 1.4);
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastBanner.classList.add('hidden');
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          if (p.life >= p.maxLife) particles.splice(i, 1);
+        }
+
+        if (!gameOver) {
+          timeLeft = Math.max(0, timeLeft - dt);
+          rivalCharge += dt;
+          if (shuffleCd > 0) shuffleCd = Math.max(0, shuffleCd - dt);
+
+          if (rivalCharge >= RIVAL_ATTACK_INTERVAL) {
+            rivalAttack();
+          }
+          if (timeLeft <= 0) {
+            checkEndState();
+          }
+
+          hudTick += dt;
+          if (hudTick >= 0.2) {
+            hudTick = 0;
+            hudTimer.textContent = `${Math.ceil(timeLeft)} s`;
+            rivalChargeBar.style.width = `${Math.min(100, (rivalCharge / RIVAL_ATTACK_INTERVAL) * 100)}%`;
+            rivalChargeText.textContent = `${Math.max(0, Math.ceil(RIVAL_ATTACK_INTERVAL - rivalCharge))}s`;
+            if (shuffleCd > 0) {
+              btnShuffle.disabled = true;
+              btnShuffle.textContent = `Mélanger (${Math.ceil(shuffleCd)}s)`;
+            } else {
+              btnShuffle.disabled = false;
+              btnShuffle.textContent = 'Mélanger';
+            }
+          }
+        }
+
+        drawBalance();
+        requestAnimationFrame(loop);
+      }
+
+      ensureBalancedStart();
+      updateUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

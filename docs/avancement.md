@@ -7,7 +7,7 @@ Suivi de l'avancement des jeux du dépôt **Web Games Studio**. Chaque jeu doit 
 | Jeu | Phase actuelle | Avancement estimé | Jouable sur iPad | Dossier du jeu |
 | :--- | :--- | :---: | :---: | :--- |
 | **Echo Heist** | Prototype jouable — Niveau 1 (*La Salle du Diamant*) | **45 %** | **Oui** (joystick 360° + drag carte + multi-touch) | [`games/echo-heist/`](../games/echo-heist/index.html) |
-| **Alchimot** | Concept & maquette visuelle | **10 %** | Prévu dès la V1 (glisser-déposer tactile) | À créer (`games/alchimot/`) |
+| **Alchimot** | Prototype jouable — Duel contre Alphonse | **60 %** | **Oui** (tuiles tactiles iPad + balance animée) | [`games/alchimot/`](../games/alchimot/index.html) |
 | **Tiny Planet Express** | Concept & maquette visuelle | **10 %** | Prévu dès la V1 (fronde à un doigt) | À créer (`games/tiny-planet-express/`) |
 
 ---
@@ -42,14 +42,19 @@ Suivi de l'avancement des jeux du dépôt **Web Games Studio**. Chaque jeu doit 
 
 ### 2. Alchimot
 
-**Réalisé :**
+**Réalisé (`games/alchimot/index.html`) :**
 - [x] Concept validé et capture visuelle de référence ([`assets/alchimot.jpg`](./assets/alchimot.jpg)).
+- [x] Balance alchimique animée avec physique à ressort amorti et prévisualisation de l'angle/bascule avant lancement.
+- [x] Tuiles élémentaires actives : **Feu**, **Glace**, **Vent**, **Plomb (4g)** et **Foudre (×2)**.
+- [x] Duel de 90 s contre **Alphonse (Rival)** avec barre de charge de sort et chute de tuiles Plomb.
+- [x] Dictionnaire français intégré + validation phonétique + bouton **Indice 💡** et **Mélanger**.
+- [x] Effets sonores procéduraux Web Audio avec bouton `Son ON / OFF`.
+- [x] **Compatibilité tactile iPad** : grosses tuiles tactiles (`min-h-[58px]`), boutons `LANCER !` / `Effacer` / `Indice` / `Mélanger` optimisés, `touch-action: manipulation`, `touch-action: none` et déverrouillage audio Safari iPadOS.
 
 **À venir :**
-- [ ] Prototype solo HTML5 avec physique 2D de balance (Matter.js ou moteur léger custom).
-- [ ] Tuiles-lettres élémentaires (Feu, Glace, Vent, Plomb) et dictionnaire français.
-- [ ] Contrôles tactiles iPad (glisser-déposer de tuiles fluide + zone de dépôt large).
-- [ ] Mode duel 1v1 partageable par lien.
+- [ ] Mode duel 1v1 en ligne partageable par lien.
+- [ ] Dictionnaire français complet téléchargeable / mode « Tour quotidienne ».
+- [ ] Glisser-déposer direct des tuiles entre les plateaux en complément du tap.
 
 ---
 
