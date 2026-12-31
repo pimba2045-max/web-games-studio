@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ECHO HEIST — Niveau 1 : La Salle du Diamant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #090f1d;
+      --card: #111a2e;
+      --border: #28354f;
+      --card-border: #1f2b42;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #22d3ee;
+      --primary-foreground: #062536;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --error: #f43f5e;
+    }
+    canvas,
+    .touch-pad,
+    #joystick-zone {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulseBanner {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .pulse-banner {
+      animation: pulseBanner 0.55s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-4xl mx-auto space-y-3 sm:space-y-4">
+
+    <!-- Top HUD Bar -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0">
+            EH
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground)] truncate">
+              ECHO HEIST <span class="font-medium text-[var(--muted-foreground)]">— Niveau 1</span>
+            </h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">
+              La Salle du Diamant · Braquage temporel solo-coop
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="hud-loop" class="px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-mono font-bold tabular-nums">
+            BOUCLE 1 / 5
+          </div>
+          <div id="hud-timer" class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold tabular-nums min-w-[74px] text-center">
+            10.0 s
+          </div>
+          <button
+            id="btn-touch-toggle"
+            type="button"
+            onclick="toggleTouchBar()"
+            class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 transition"
+            title="Afficher ou masquer les contrôles tactiles"
+          >
+            Tactile
+          </button>
+          <button
+            id="btn-sound"
+            type="button"
+            onclick="toggleSound()"
+            class="px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 transition"
+            title="Activer ou couper le son"
+          >
+            Son ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Countdown Progress Bar + Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="flex-1 space-y-1">
+          <div class="h-2 w-full rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+            <div id="timer-bar" class="h-full rounded-full bg-[var(--primary)] transition-[width] duration-75" style="width: 100%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span id="status-line">Prêt — appuyez sur une direction pour lancer le chrono</span>
+            <span id="echo-count" class="font-mono tabular-nums">Échos : 0</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button
+            id="btn-commit"
+            type="button"
+            onclick="commitLoopEarly()"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition disabled:opacity-40"
+            title="Terminer la boucle maintenant : votre Écho restera sur place"
+          >
+            Valider boucle (R)
+          </button>
+          <button
+            id="btn-undo"
+            type="button"
+            onclick="undoLastEcho()"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-90 transition disabled:opacity-40"
+            title="Supprimer le dernier Écho enregistré"
+          >
+            Annuler (⌫)
+          </button>
+          <button
+            id="btn-reset"
+            type="button"
+            onclick="resetLevel()"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 transition"
+          >
+            Recommencer
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Game Canvas Container -->
+    <div class="relative bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2 sm:p-3 shadow-sm">
+      <div class="relative aspect-[800/520] w-full max-w-4xl mx-auto rounded-xl overflow-hidden border border-[var(--card-border)]">
+        <canvas id="game-canvas" width="800" height="520" class="w-full h-full block"></canvas>
+
+        <!-- READY Hint Pill (non-blocking corner badge) -->
+        <div
+          id="ready-pill"
+          class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] shadow-md text-center max-w-[92%]"
+        >
+          Glissez sur l'écran, utilisez le joystick ou ZQSD pour démarrer
+        </div>
+
+        <!-- Loop Fail Overlay -->
+        <div
+          id="fail-overlay"
+          class="hidden absolute inset-0 flex items-center justify-center p-4"
+          style="background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);"
+        >
+          <div class="pulse-banner bg-[var(--card)] border-2 border-[var(--error)] rounded-2xl px-6 py-4 text-center shadow-xl max-w-sm w-full space-y-1">
+            <p id="fail-title" class="text-lg font-black tracking-tight" style="color: #f43f5e;">
+              PARADOXE TEMPOREL !
+            </p>
+            <p id="fail-desc" class="text-xs text-[var(--muted-foreground)]">
+              Reprise automatique de la boucle en cours (vos Échos sont conservés)...
+            </p>
+          </div>
+        </div>
+
+        <!-- Max Loops Reached Overlay -->
+        <div
+          id="gameover-overlay"
+          class="hidden absolute inset-0 flex items-center justify-center p-4"
+          style="background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(3px);"
+        >
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center shadow-2xl max-w-sm w-full space-y-4">
+            <div class="space-y-1">
+              <p class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">
+                5 / 5 boucles utilisées
+              </p>
+              <h2 class="text-xl font-black tracking-tight text-[var(--foreground)]">
+                Temps épuisé
+              </h2>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Annulez la dernière boucle pour ajuster votre chorégraphie ou relancez le niveau.
+              </p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onclick="undoLastEcho()"
+                class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition"
+              >
+                Annuler la dernière boucle
+              </button>
+              <button
+                type="button"
+                onclick="resetLevel()"
+                class="px-4 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-bold hover:opacity-90 transition"
+              >
+                Recommencer le niveau
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Victory Overlay -->
+        <div
+          id="victory-overlay"
+          class="hidden absolute inset-0 flex items-center justify-center p-4"
+          style="background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px);"
+        >
+          <div class="bg-[var(--card)] border-2 rounded-2xl p-6 text-center shadow-2xl max-w-md w-full space-y-4" style="border-color: #22d3ee;">
+            <div class="space-y-1">
+              <p class="text-xs font-mono uppercase tracking-wider font-bold" style="color: #22d3ee;">
+                Niveau 1 terminé
+              </p>
+              <h2 class="text-2xl font-black tracking-tight text-[var(--foreground)]">
+                BRAQUAGE RÉUSSI !
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                <p class="text-xs text-[var(--muted-foreground)]">Boucles utilisées</p>
+                <p id="win-loops" class="text-lg font-black font-mono tabular-nums text-[var(--foreground)]">3 / 5</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+                <p class="text-xs text-[var(--muted-foreground)]">Temps de la boucle</p>
+                <p id="win-time" class="text-lg font-black font-mono tabular-nums text-[var(--foreground)]">5.4 s</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onclick="startChoreographyReplay()"
+                class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition"
+              >
+                Revoir la chorégraphie
+              </button>
+              <button
+                type="button"
+                onclick="resetLevel()"
+                class="px-4 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-bold hover:opacity-90 transition"
+              >
+                Rejouer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Replay Mode Floating Bar -->
+        <div
+          id="replay-bar"
+          class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-4 py-2 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-lg"
+        >
+          <span class="text-xs font-bold text-[var(--foreground)] whitespace-nowrap">
+            Chorégraphie (<span id="replay-time" class="font-mono tabular-nums">0.0 s</span>)
+          </span>
+          <button
+            type="button"
+            onclick="startChoreographyReplay()"
+            class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90"
+          >
+            Rejouer
+          </button>
+          <button
+            type="button"
+            onclick="resetLevel()"
+            class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90"
+          >
+            Recommencer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- iPad / Tactile Controls -->
+    <div id="touch-controls" class="touch-pad bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-4 shadow-sm">
+      <!-- Left thumb: 360° Analog Virtual Joystick -->
+      <div
+        id="joystick-zone"
+        class="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-[var(--background)] border-2 border-[var(--border)] flex items-center justify-center shrink-0 cursor-pointer"
+        aria-label="Joystick virtuel 360 degrés"
+      >
+        <!-- Crosshair guides -->
+        <div class="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 h-px bg-[var(--border)] opacity-60"></div>
+        <div class="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-px bg-[var(--border)] opacity-60"></div>
+        <div class="pointer-events-none w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-dashed border-[var(--border)] opacity-60"></div>
+        <!-- Draggable knob -->
+        <div
+          id="joystick-knob"
+          class="pointer-events-none absolute w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[var(--primary)] border-2 border-[var(--card)] shadow-lg flex items-center justify-center"
+          style="transform: translate(0px, 0px);"
+        >
+          <div class="w-4 h-4 rounded-full bg-[var(--primary-foreground)] opacity-75"></div>
+        </div>
+      </div>
+
+      <!-- Center hint (visible on tablet/desktop width) -->
+      <div class="hidden sm:flex flex-col items-center justify-center text-center gap-1 flex-1 min-w-0 px-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+          Joystick 360°
+        </p>
+        <p class="text-xs text-[var(--muted-foreground)] leading-snug max-w-[200px]">
+          Glissez le joystick à gauche ou directement sur la carte pour déplacer votre voleur.
+        </p>
+      </div>
+
+      <!-- Right thumb: Large multi-touch action buttons -->
+      <div class="flex flex-col gap-2.5 w-40 sm:w-48 shrink-0">
+        <button
+          id="touch-decoy"
+          type="button"
+          class="min-h-[52px] px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs sm:text-sm font-bold active:opacity-80 active:scale-[0.98] transition flex items-center justify-center text-center"
+        >
+          Leurre sonore
+        </button>
+        <button
+          id="touch-commit"
+          type="button"
+          class="min-h-[52px] px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold active:opacity-80 active:scale-[0.98] transition flex items-center justify-center text-center"
+        >
+          Valider boucle
+        </button>
+        <button
+          id="touch-undo"
+          type="button"
+          class="min-h-[42px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] active:opacity-80 active:scale-[0.98] transition disabled:opacity-40 flex items-center justify-center text-center"
+        >
+          Annuler Écho
+        </button>
+      </div>
+    </div>
+
+    <!-- Mission Brief & Controls Legend -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <div class="space-y-1.5">
+        <p class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Objectif du Niveau 1
+        </p>
+        <ul class="space-y-1 text-[var(--foreground)] leading-relaxed">
+          <li>• <span class="font-bold" style="color: #06b6d4;">Dalle Cyan</span> → désactive le <strong>laser cyan</strong> (utilisez la Boucle 1 + <strong>R</strong>).</li>
+          <li>• <span class="font-bold" style="color: #d946ef;">Dalle Magenta</span> → désactive le <strong>laser magenta</strong> du coffre (Boucle 2 + <strong>R</strong>).</li>
+          <li>• <strong>Garde robot</strong> → évitez son cône rouge ou attirez-le avec <strong>Espace</strong> (Leurre), puis volez le <strong>Diamant</strong> !</li>
+        </ul>
+      </div>
+      <div class="space-y-1.5">
+        <p class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Commandes &amp; Règle du Paradoxe
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]"><strong>ZQSD / Flèches</strong> : Déplacer</span>
+          <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]"><strong>Espace</strong> : Leurre sonore</span>
+          <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]"><strong>R</strong> : Valider boucle tôt</span>
+          <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]"><strong>⌫</strong> : Annuler Écho</span>
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Après <strong>1,0 s</strong>, toucher l'un de vos anciens Échos provoque un <strong>Paradoxe</strong> et réinitialise la boucle en cours.
+        </p>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const W = 800;
+      const H = 520;
+      const LOOP_DURATION = 10.0;
+      const MAX_LOOPS = 5;
+      const PLAYER_RADIUS = 13;
+      const PLAYER_SPEED = 215;
+      const PARADOX_DIST = 22;
+      const PARADOX_GRACE = 1.0;
+      const DECOY_RADIUS = 260;
+      const DECOY_COOLDOWN = 2.5;
+      const GUARD_SPEED_PATROL = 75;
+      const GUARD_SPEED_ALERT = 98;
+      const GUARD_RANGE = 155;
+      const GUARD_HALF_ANGLE = (32 * Math.PI) / 180;
+      const GUARD_INVESTIGATE_TIME = 3.5;
+
+      // ---- Level 1 Geometry ----
+      const walls = [
+        // Outer walls
+        { x: 0, y: 0, w: 800, h: 16 },
+        { x: 0, y: 504, w: 800, h: 16 },
+        { x: 0, y: 0, w: 16, h: 520 },
+        { x: 784, y: 0, w: 16, h: 520 },
+        // Wall A (left-center divider, gap y=176..316 for L1)
+        { x: 320, y: 16, w: 18, h: 160 },
+        { x: 320, y: 316, w: 18, h: 188 },
+        // Wall B (left cover)
+        { x: 150, y: 270, w: 90, h: 20 },
+        // Wall C (vault enclosure top-right, gap x=630..750 for L2)
+        { x: 610, y: 16, w: 18, h: 180 },
+        { x: 610, y: 196, w: 20, h: 18 },
+        { x: 750, y: 196, w: 34, h: 18 },
+        // Wall D (center stealth divider)
+        { x: 470, y: 250, w: 18, h: 130 },
+      ];
+
+      const spawn = { x: 80, y: 445, r: 28 };
+      const plate1 = { x: 220, y: 115, r: 26, color: '#22d3ee', label: 'P1', active: false };
+      const plate2 = { x: 415, y: 435, r: 26, color: '#e879f9', label: 'P2', active: false };
+      const laser1 = { x: 324, y: 176, w: 10, h: 140, color: '#22d3ee', active: true };
+      const laser2 = { x: 630, y: 200, w: 120, h: 10, color: '#e879f9', active: true };
+      const diamond = { x: 705, y: 105, r: 22 };
+
+      const ECHO_COLORS = ['#22d3ee', '#a78bfa', '#34d399', '#fb7185', '#38bdf8'];
+
+      // ---- DOM Elements ----
+      const hudLoop = document.getElementById('hud-loop');
+      const hudTimer = document.getElementById('hud-timer');
+      const timerBar = document.getElementById('timer-bar');
+      const statusLine = document.getElementById('status-line');
+      const echoCountEl = document.getElementById('echo-count');
+      const readyPill = document.getElementById('ready-pill');
+      const failOverlay = document.getElementById('fail-overlay');
+      const failTitle = document.getElementById('fail-title');
+      const failDesc = document.getElementById('fail-desc');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const victoryOverlay = document.getElementById('victory-overlay');
+      const winLoopsEl = document.getElementById('win-loops');
+      const winTimeEl = document.getElementById('win-time');
+      const replayBar = document.getElementById('replay-bar');
+      const replayTimeEl = document.getElementById('replay-time');
+      const btnSound = document.getElementById('btn-sound');
+      const btnTouchToggle = document.getElementById('btn-touch-toggle');
+      const touchControls = document.getElementById('touch-controls');
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickKnob = document.getElementById('joystick-knob');
+      const touchDecoy = document.getElementById('touch-decoy');
+      const touchCommit = document.getElementById('touch-commit');
+      const touchUndo = document.getElementById('touch-undo');
+      const btnCommit = document.getElementById('btn-commit');
+      const btnUndo = document.getElementById('btn-undo');
+
+      // ---- Web Audio Synth ----
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.08) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function sfxPlate(on) {
+        if (on) playTone(440, 880, 0.14, 'triangle', 0.08);
+        else playTone(520, 260, 0.12, 'triangle', 0.05);
+      }
+
+      function sfxDecoy() {
+        playTone(980, 420, 0.28, 'sine', 0.09);
+        setTimeout(() => playTone(740, 320, 0.22, 'sine', 0.05), 70);
+      }
+
+      function sfxRewind() {
+        playTone(620, 210, 0.24, 'sawtooth', 0.05);
+        setTimeout(() => playTone(260, 520, 0.18, 'triangle', 0.05), 110);
+      }
+
+      function sfxFail() {
+        playTone(210, 95, 0.35, 'sawtooth', 0.09);
+        setTimeout(() => playTone(160, 70, 0.28, 'square', 0.05), 80);
+      }
+
+      function sfxWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => playTone(n, n, 0.22, 'triangle', 0.09), i * 95);
+        });
+      }
+
+      window.toggleSound = () => {
+        soundEnabled = !soundEnabled;
+        btnSound.textContent = soundEnabled ? 'Son ON' : 'Son OFF';
+      };
+
+      // ---- Tactile Bar Visibility ----
+      const isTouchCapable =
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      let touchBarVisible = isTouchCapable || window.innerWidth < 1024;
+
+      function applyTouchBarVisibility() {
+        touchControls.classList.toggle('hidden', !touchBarVisible);
+        btnTouchToggle.textContent = touchBarVisible ? 'Tactile ON' : 'Tactile OFF';
+      }
+
+      window.toggleTouchBar = () => {
+        touchBarVisible = !touchBarVisible;
+        applyTouchBarVisibility();
+      };
+
+      applyTouchBarVisibility();
+
+      // Unlock Web Audio on first user touch/pointer gesture (iPad Safari)
+      ['touchstart', 'pointerdown'].forEach((evt) => {
+        document.addEventListener(
+          evt,
+          () => {
+            ensureAudio();
+          },
+          { once: true, passive: true }
+        );
+      });
+
+      // ---- Game State ----
+      // mode: 'READY' | 'PLAYING' | 'FAIL' | 'GAMEOVER' | 'VICTORY' | 'REPLAY'
+      let mode = 'READY';
+      let loopTime = 0;
+      let failTimer = 0;
+      let animTime = 0;
+
+      let echoes = []; // Array of { color, frames: [{t,x,y,angle}], decoys: [t], committedAt, isWinner? }
+      let winningRun = null;
+      let winLoopsUsed = 0;
+      let winDuration = 0;
+
+      let currentFrames = [];
+      let currentDecoys = [];
+      let trail = [];
+      let sonarWaves = []; // { x, y, r, maxR, alpha, color }
+      let particles = [];  // { x, y, vx, vy, life, maxLife, color, size }
+      let flickerAlpha = 0;
+
+      const player = {
+        x: spawn.x,
+        y: spawn.y,
+        angle: -Math.PI / 4,
+        decoyCd: 0,
+      };
+
+      const guard = {
+        x: 690,
+        y: 275,
+        angle: Math.PI,
+        targetIdx: 1,
+        patrolPoints: [
+          { x: 690, y: 275 },
+          { x: 555, y: 275 },
+        ],
+        state: 'PATROL', // 'PATROL' | 'ALERT'
+        investigatePos: null,
+        investigateTimer: 0,
+        visionPoly: [],
+        seenPlayer: false,
+      };
+
+      // ---- Input (Keyboard + 360° Analog Touch Joystick) ----
+      const keys = {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+      };
+
+      const joy = {
+        active: false,
+        source: null, // 'canvas' | 'pad'
+        pointerId: null,
+        originX: 0,
+        originY: 0,
+        curX: 0,
+        curY: 0,
+        vx: 0,
+        vy: 0,
+        maxR: 52,
+      };
+
+      function resetJoystick() {
+        joy.active = false;
+        joy.source = null;
+        joy.pointerId = null;
+        joy.vx = 0;
+        joy.vy = 0;
+        if (joystickKnob) {
+          joystickKnob.style.transform = 'translate(0px, 0px)';
+        }
+      }
+
+      function anyMoveKey() {
+        return (
+          keys.up ||
+          keys.down ||
+          keys.left ||
+          keys.right ||
+          (joy.active && (Math.abs(joy.vx) > 0.08 || Math.abs(joy.vy) > 0.08))
+        );
+      }
+
+      function setKeyFromEvent(code, pressed) {
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyZ') keys.up = pressed;
+        if (code === 'ArrowDown' || code === 'KeyS') keys.down = pressed;
+        if (code === 'ArrowLeft' || code === 'KeyA' || code === 'KeyQ') keys.left = pressed;
+        if (code === 'ArrowRight' || code === 'KeyD') keys.right = pressed;
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.repeat) {
+          setKeyFromEvent(e.code, true);
+          return;
+        }
+        setKeyFromEvent(e.code, true);
+
+        if (e.code === 'Space') {
+          if (mode === 'READY' || mode === 'PLAYING') triggerPlayerDecoy();
+        } else if (e.code === 'KeyR') {
+          if (mode === 'PLAYING' || mode === 'READY') commitLoopEarly();
+        } else if (e.code === 'Backspace') {
+          e.preventDefault();
+          if (mode === 'READY' || mode === 'PLAYING' || mode === 'GAMEOVER') undoLastEcho();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        setKeyFromEvent(e.code, false);
+      });
+
+      function clientToCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? W / rect.width : 1;
+        const scaleY = rect.height > 0 ? H / rect.height : 1;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY,
+        };
+      }
+
+      function updateJoyVector(dx, dy, maxR) {
+        const dist = Math.hypot(dx, dy);
+        const deadzone = 6;
+        if (dist <= deadzone) {
+          joy.vx = 0;
+          joy.vy = 0;
+          return { clampedX: dx, clampedY: dy };
+        }
+        const clampedDist = Math.min(dist, maxR);
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const strength = Math.min(1, (dist - deadzone) / (maxR - deadzone));
+        joy.vx = nx * strength;
+        joy.vy = ny * strength;
+        return {
+          clampedX: nx * clampedDist,
+          clampedY: ny * clampedDist,
+        };
+      }
+
+      // Direct floating virtual joystick on canvas
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.pointerType === 'mouse' && e.button !== 0) return;
+        if (mode !== 'READY' && mode !== 'PLAYING') return;
+        if (joy.active) return; // Ignore secondary finger while steering
+        e.preventDefault();
+        ensureAudio();
+        const pt = clientToCanvasCoords(e.clientX, e.clientY);
+        joy.active = true;
+        joy.source = 'canvas';
+        joy.pointerId = e.pointerId;
+        joy.originX = pt.x;
+        joy.originY = pt.y;
+        joy.curX = pt.x;
+        joy.curY = pt.y;
+        joy.vx = 0;
+        joy.vy = 0;
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!joy.active || joy.source !== 'canvas' || e.pointerId !== joy.pointerId) return;
+        e.preventDefault();
+        const pt = clientToCanvasCoords(e.clientX, e.clientY);
+        const { clampedX, clampedY } = updateJoyVector(
+          pt.x - joy.originX,
+          pt.y - joy.originY,
+          joy.maxR
+        );
+        joy.curX = joy.originX + clampedX;
+        joy.curY = joy.originY + clampedY;
+      });
+
+      function endCanvasJoy(e) {
+        if (!joy.active || joy.source !== 'canvas' || e.pointerId !== joy.pointerId) return;
+        resetJoystick();
+      }
+      canvas.addEventListener('pointerup', endCanvasJoy);
+      canvas.addEventListener('pointercancel', endCanvasJoy);
+
+      // Dedicated left-thumb 360° joystick pad below canvas
+      function updatePadJoystick(clientX, clientY) {
+        const rect = joystickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const padMaxR = Math.max(36, rect.width * 0.36);
+        const { clampedX, clampedY } = updateJoyVector(clientX - cx, clientY - cy, padMaxR);
+        joystickKnob.style.transform = `translate(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px)`;
+      }
+
+      joystickZone.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.pointerType === 'mouse' && e.button !== 0) return;
+        if (joy.active && joy.source === 'pad') return;
+        e.preventDefault();
+        ensureAudio();
+        joy.active = true;
+        joy.source = 'pad';
+        joy.pointerId = e.pointerId;
+        try {
+          joystickZone.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        updatePadJoystick(e.clientX, e.clientY);
+      });
+
+      joystickZone.addEventListener('pointermove', (e) => {
+        if (!joy.active || joy.source !== 'pad' || e.pointerId !== joy.pointerId) return;
+        e.preventDefault();
+        updatePadJoystick(e.clientX, e.clientY);
+      });
+
+      function endPadJoy(e) {
+        if (!joy.active || joy.source !== 'pad' || e.pointerId !== joy.pointerId) return;
+        resetJoystick();
+      }
+      joystickZone.addEventListener('pointerup', endPadJoy);
+      joystickZone.addEventListener('pointercancel', endPadJoy);
+
+      // Zero-latency multi-touch action buttons (work simultaneously with left joystick)
+      touchDecoy.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerPlayerDecoy();
+      });
+      touchCommit.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        commitLoopEarly();
+      });
+      touchUndo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        undoLastEcho();
+      });
+
+      // ---- Collision & Geometry Helpers ----
+      function resolveCircleWalls(obj, radius) {
+        for (const w of walls) {
+          const cx = Math.max(w.x, Math.min(obj.x, w.x + w.w));
+          const cy = Math.max(w.y, Math.min(obj.y, w.y + w.h));
+          const dx = obj.x - cx;
+          const dy = obj.y - cy;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < radius * radius) {
+            const dist = Math.sqrt(distSq);
+            if (dist > 0.0001) {
+              const overlap = radius - dist;
+              obj.x += (dx / dist) * overlap;
+              obj.y += (dy / dist) * overlap;
+            } else {
+              // Inside rect fallback
+              const left = Math.abs(obj.x - w.x);
+              const right = Math.abs(w.x + w.w - obj.x);
+              const top = Math.abs(obj.y - w.y);
+              const bottom = Math.abs(w.y + w.h - obj.y);
+              const m = Math.min(left, right, top, bottom);
+              if (m === left) obj.x = w.x - radius;
+              else if (m === right) obj.x = w.x + w.w + radius;
+              else if (m === top) obj.y = w.y - radius;
+              else obj.y = w.y + w.h + radius;
+            }
+          }
+        }
+      }
+
+      function circleHitsRect(cx, cy, r, rect) {
+        const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+        const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+        const dx = cx - nx;
+        const dy = cy - ny;
+        return dx * dx + dy * dy <= r * r;
+      }
+
+      function rayIntersectSegment(ox, oy, dx, dy, x1, y1, x2, y2) {
+        const sx = x2 - x1;
+        const sy = y2 - y1;
+        const denom = dx * sy - dy * sx;
+        if (Math.abs(denom) < 1e-8) return null;
+        const qx = x1 - ox;
+        const qy = y1 - oy;
+        const t = (qx * sy - qy * sx) / denom;
+        const u = (qx * dy - qy * dx) / denom;
+        if (t >= 0 && u >= 0 && u <= 1) return t;
+        return null;
+      }
+
+      function castRayAgainstWalls(ox, oy, angle, maxDist) {
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        let best = maxDist;
+        for (const w of walls) {
+          const edges = [
+            [w.x, w.y, w.x + w.w, w.y],
+            [w.x + w.w, w.y, w.x + w.w, w.y + w.h],
+            [w.x + w.w, w.y + w.h, w.x, w.y + w.h],
+            [w.x, w.y + w.h, w.x, w.y],
+          ];
+          for (const e of edges) {
+            const t = rayIntersectSegment(ox, oy, dx, dy, e[0], e[1], e[2], e[3]);
+            if (t !== null && t < best) best = t;
+          }
+        }
+        return { x: ox + dx * best, y: oy + dy * best, dist: best };
+      }
+
+      function hasLineOfSight(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1e-4) return true;
+        const hit = castRayAgainstWalls(x1, y1, Math.atan2(dy, dx), dist);
+        return hit.dist >= dist - 2;
+      }
+
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+
+      function sampleEcho(echo, t) {
+        const f = echo.frames;
+        if (!f || f.length === 0) return { x: spawn.x, y: spawn.y, angle: 0 };
+        if (t <= f[0].t) return f[0];
+        const last = f[f.length - 1];
+        if (t >= last.t) return last; // Stay parked at final position
+
+        // Binary search
+        let lo = 0;
+        let hi = f.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (f[mid].t <= t) lo = mid;
+          else hi = mid;
+        }
+        const a = f[lo];
+        const b = f[hi];
+        const span = b.t - a.t;
+        const k = span > 1e-5 ? (t - a.t) / span : 0;
+        const da = normalizeAngle(b.angle - a.angle);
+        return {
+          x: a.x + (b.x - a.x) * k,
+          y: a.y + (b.y - a.y) * k,
+          angle: a.angle + da * k,
+        };
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 40 + Math.random() * 140;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0,
+            maxLife: 0.35 + Math.random() * 0.35,
+            color,
+            size: 2.5 + Math.random() * 2.5,
+          });
+        }
+      }
+
+      function emitDecoyWave(x, y, color, triggerGuard = true) {
+        sonarWaves.push({ x, y, r: 8, maxR: DECOY_RADIUS, alpha: 0.95, color });
+        spawnBurst(x, y, color, 10);
+        sfxDecoy();
+        if (triggerGuard) {
+          const d = Math.hypot(guard.x - x, guard.y - y);
+          if (d <= DECOY_RADIUS) {
+            guard.state = 'ALERT';
+            guard.investigatePos = { x, y };
+            guard.investigateTimer = GUARD_INVESTIGATE_TIME;
+          }
+        }
+      }
+
+      // ---- Loop Management ----
+      function resetGuard() {
+        guard.x = guard.patrolPoints[0].x;
+        guard.y = guard.patrolPoints[0].y;
+        guard.angle = Math.PI;
+        guard.targetIdx = 1;
+        guard.state = 'PATROL';
+        guard.investigatePos = null;
+        guard.investigateTimer = 0;
+        guard.seenPlayer = false;
+      }
+
+      function resetEntitiesForLoopStart() {
+        loopTime = 0;
+        player.x = spawn.x;
+        player.y = spawn.y;
+        player.angle = -Math.PI / 4;
+        player.decoyCd = 0;
+        currentFrames = [{ t: 0, x: spawn.x, y: spawn.y, angle: player.angle }];
+        currentDecoys = [];
+        trail = [];
+        sonarWaves = [];
+        resetGuard();
+        plate1.active = false;
+        plate2.active = false;
+        laser1.active = true;
+        laser2.active = true;
+        echoes.forEach((e) => (e._lastDecoyIdx = 0));
+      }
+
+      function startReadyState() {
+        resetEntitiesForLoopStart();
+        failOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        victoryOverlay.classList.add('hidden');
+        replayBar.classList.add('hidden');
+        if (echoes.length >= MAX_LOOPS) {
+          mode = 'GAMEOVER';
+          gameoverOverlay.classList.remove('hidden');
+          readyPill.classList.add('hidden');
+        } else {
+          mode = 'READY';
+          readyPill.classList.remove('hidden');
+        }
+        updateHud();
+      }
+
+      window.triggerPlayerDecoy = () => {
+        ensureAudio();
+        if (mode !== 'READY' && mode !== 'PLAYING') return;
+        if (player.decoyCd > 0) return;
+        if (mode === 'READY') {
+          mode = 'PLAYING';
+          readyPill.classList.add('hidden');
+        }
+        player.decoyCd = DECOY_COOLDOWN;
+        currentDecoys.push(loopTime);
+        emitDecoyWave(player.x, player.y, '#facc15', true);
+      };
+
+      window.commitLoopEarly = () => {
+        ensureAudio();
+        if (mode !== 'PLAYING' && mode !== 'READY') return;
+        if (echoes.length >= MAX_LOOPS) return;
+        // Require at least a tiny movement or allow intentional idle if already playing
+        if (mode === 'READY') {
+          statusLine.textContent = 'Déplacez d\'abord votre voleur avant de valider la boucle !';
+          return;
+        }
+        finalizeCurrentLoop();
+      };
+
+      function finalizeCurrentLoop() {
+        resetJoystick();
+        const idx = echoes.length;
+        currentFrames.push({ t: loopTime, x: player.x, y: player.y, angle: player.angle });
+        echoes.push({
+          color: ECHO_COLORS[idx % ECHO_COLORS.length],
+          frames: currentFrames.slice(),
+          decoys: currentDecoys.slice(),
+          committedAt: loopTime,
+          _lastDecoyIdx: 0,
+        });
+        sfxRewind();
+        spawnBurst(player.x, player.y, ECHO_COLORS[idx % ECHO_COLORS.length], 16);
+        startReadyState();
+      }
+
+      window.undoLastEcho = () => {
+        ensureAudio();
+        if (echoes.length === 0) return;
+        if (mode === 'VICTORY' || mode === 'REPLAY') return;
+        resetJoystick();
+        echoes.pop();
+        winningRun = null;
+        sfxRewind();
+        startReadyState();
+      };
+
+      window.resetLevel = () => {
+        ensureAudio();
+        resetJoystick();
+        echoes = [];
+        winningRun = null;
+        particles = [];
+        sfxRewind();
+        startReadyState();
+      };
+
+      function triggerFail(title, desc) {
+        resetJoystick();
+        mode = 'FAIL';
+        failTimer = 1.15;
+        failTitle.textContent = title;
+        failDesc.textContent = desc;
+        failOverlay.classList.remove('hidden');
+        readyPill.classList.add('hidden');
+        sfxFail();
+        spawnBurst(player.x, player.y, '#f43f5e', 20);
+      }
+
+      function triggerVictory() {
+        resetJoystick();
+        winLoopsUsed = echoes.length + 1;
+        winDuration = loopTime;
+        currentFrames.push({ t: loopTime, x: player.x, y: player.y, angle: player.angle });
+        winningRun = {
+          color: '#facc15',
+          frames: currentFrames.slice(),
+          decoys: currentDecoys.slice(),
+          committedAt: loopTime,
+          isWinner: true,
+          _lastDecoyIdx: 0,
+        };
+        mode = 'VICTORY';
+        readyPill.classList.add('hidden');
+        winLoopsEl.textContent = `${winLoopsUsed} / ${MAX_LOOPS}`;
+        winTimeEl.textContent = `${winDuration.toFixed(1)} s`;
+        victoryOverlay.classList.remove('hidden');
+        sfxWin();
+        spawnBurst(diamond.x, diamond.y, '#22d3ee', 26);
+        spawnBurst(diamond.x, diamond.y, '#facc15', 18);
+        updateHud();
+      }
+
+      window.startChoreographyReplay = () => {
+        ensureAudio();
+        if (!winningRun) return;
+        resetJoystick();
+        mode = 'REPLAY';
+        victoryOverlay.classList.add('hidden');
+        readyPill.classList.add('hidden');
+        replayBar.classList.remove('hidden');
+        resetEntitiesForLoopStart();
+        winningRun._lastDecoyIdx = 0;
+        sfxRewind();
+      };
+
+      function updateHud() {
+        const displayLoop = Math.min(echoes.length + 1, MAX_LOOPS);
+        hudLoop.textContent =
+          mode === 'REPLAY'
+            ? `REPLAY (${echoes.length + 1} voleurs)`
+            : mode === 'VICTORY'
+            ? `BOUCLE ${winLoopsUsed} / ${MAX_LOOPS}`
+            : `BOUCLE ${displayLoop} / ${MAX_LOOPS}`;
+
+        const rem = Math.max(0, LOOP_DURATION - loopTime);
+        hudTimer.textContent = `${rem.toFixed(1)} s`;
+        timerBar.style.width = `${(rem / LOOP_DURATION) * 100}%`;
+        echoCountEl.textContent = `Échos : ${echoes.length}`;
+        const undoDisabled = echoes.length === 0 || mode === 'VICTORY' || mode === 'REPLAY';
+        const commitDisabled = mode !== 'PLAYING' && mode !== 'READY';
+        const decoyDisabled = commitDisabled || player.decoyCd > 0;
+        btnUndo.disabled = undoDisabled;
+        btnCommit.disabled = commitDisabled;
+        touchUndo.disabled = undoDisabled;
+        touchCommit.disabled = commitDisabled;
+        touchDecoy.disabled = decoyDisabled;
+        touchDecoy.textContent =
+          player.decoyCd > 0 ? `Leurre (${player.decoyCd.toFixed(1)} s)` : 'Leurre sonore';
+
+        if (mode === 'READY') {
+          statusLine.textContent =
+            echoes.length === 0
+              ? 'Astuce : allez sur la dalle cyan (P1) puis appuyez sur R'
+              : echoes.length === 1
+              ? 'Écho 1 ouvre le laser cyan ! Visez la dalle magenta (P2) ou le coffre'
+              : 'Coopérez avec vos Échos — attention au Paradoxe !';
+        } else if (mode === 'PLAYING') {
+          const cd = player.decoyCd > 0 ? ` · Leurre ${player.decoyCd.toFixed(1)}s` : ' · Espace : Leurre prêt';
+          statusLine.textContent = `Boucle active${cd}`;
+        } else if (mode === 'REPLAY') {
+          statusLine.textContent = 'Lecture de la chorégraphie complète...';
+          replayTimeEl.textContent = `${loopTime.toFixed(1)} s`;
+        } else if (mode === 'VICTORY') {
+          statusLine.textContent = 'Diamant dérobé !';
+        } else if (mode === 'GAMEOVER') {
+          statusLine.textContent = 'Toutes les boucles ont été utilisées.';
+        }
+      }
+
+      // ---- Simulation Step ----
+      function updateGuard(dt, activePlayerCheck) {
+        if (guard.state === 'ALERT' && guard.investigatePos) {
+          const dx = guard.investigatePos.x - guard.x;
+          const dy = guard.investigatePos.y - guard.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 16) {
+            const desiredAngle = Math.atan2(dy, dx);
+            guard.angle += normalizeAngle(desiredAngle - guard.angle) * Math.min(1, dt * 8);
+            const prevX = guard.x;
+            const prevY = guard.y;
+            guard.x += (dx / dist) * GUARD_SPEED_ALERT * dt;
+            guard.y += (dy / dist) * GUARD_SPEED_ALERT * dt;
+            resolveCircleWalls(guard, 14);
+            // If stuck against a wall, shorten wait smoothly
+            if (Math.hypot(guard.x - prevX, guard.y - prevY) < 0.15) {
+              guard.investigateTimer -= dt * 1.4;
+            }
+          } else {
+            guard.investigateTimer -= dt;
+            guard.angle += Math.sin(animTime * 2.8) * dt * 1.2;
+          }
+          if (guard.investigateTimer <= 0) {
+            guard.state = 'PATROL';
+            guard.investigatePos = null;
+          }
+        } else {
+          const target = guard.patrolPoints[guard.targetIdx];
+          const dx = target.x - guard.x;
+          const dy = target.y - guard.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) {
+            guard.targetIdx = (guard.targetIdx + 1) % guard.patrolPoints.length;
+          } else {
+            const desiredAngle = Math.atan2(dy, dx);
+            guard.angle += normalizeAngle(desiredAngle - guard.angle) * Math.min(1, dt * 7);
+            guard.x += (dx / dist) * GUARD_SPEED_PATROL * dt;
+            guard.y += (dy / dist) * GUARD_SPEED_PATROL * dt;
+            resolveCircleWalls(guard, 14);
+          }
+        }
+
+        // Raycast vision cone
+        const rays = 34;
+        guard.visionPoly = [{ x: guard.x, y: guard.y }];
+        for (let i = 0; i <= rays; i++) {
+          const frac = i / rays;
+          const ang = guard.angle - GUARD_HALF_ANGLE + frac * GUARD_HALF_ANGLE * 2;
+          const hit = castRayAgainstWalls(guard.x, guard.y, ang, GUARD_RANGE);
+          guard.visionPoly.push({ x: hit.x, y: hit.y });
+        }
+
+        // Detect active player
+        guard.seenPlayer = false;
+        if (activePlayerCheck) {
+          const dx = player.x - guard.x;
+          const dy = player.y - guard.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= GUARD_RANGE) {
+            const angTo = Math.atan2(dy, dx);
+            const diff = Math.abs(normalizeAngle(angTo - guard.angle));
+            if (diff <= GUARD_HALF_ANGLE && hasLineOfSight(guard.x, guard.y, player.x, player.y)) {
+              guard.seenPlayer = true;
+            }
+          }
+        }
+      }
+
+      function updatePlatesAndLasers(activeActors) {
+        const prev1 = plate1.active;
+        const prev2 = plate2.active;
+
+        plate1.active = activeActors.some(
+          (a) => Math.hypot(a.x - plate1.x, a.y - plate1.y) <= plate1.r + 8
+        );
+        plate2.active = activeActors.some(
+          (a) => Math.hypot(a.x - plate2.x, a.y - plate2.y) <= plate2.r + 8
+        );
+
+        laser1.active = !plate1.active;
+        laser2.active = !plate2.active;
+
+        if (plate1.active !== prev1) sfxPlate(plate1.active);
+        if (plate2.active !== prev2) sfxPlate(plate2.active);
+      }
+
+      function step(dt) {
+        animTime += dt;
+        flickerAlpha = 0.72 + Math.sin(animTime * 28) * 0.25;
+
+        // Particles & sonar waves always animate
+        for (let i = sonarWaves.length - 1; i >= 0; i--) {
+          const s = sonarWaves[i];
+          s.r += 320 * dt;
+          s.alpha = Math.max(0, 1 - s.r / s.maxR);
+          if (s.r >= s.maxR) sonarWaves.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          if (p.life >= p.maxLife) particles.splice(i, 1);
+        }
+
+        if (mode === 'FAIL') {
+          failTimer -= dt;
+          if (failTimer <= 0) {
+            startReadyState();
+          }
+          return;
+        }
+
+        if (mode === 'READY') {
+          // Keep guard vision polygon drawn smoothly
+          updateGuard(0, false);
+          if (anyMoveKey()) {
+            ensureAudio();
+            mode = 'PLAYING';
+            readyPill.classList.add('hidden');
+          } else {
+            updateHud();
+            return;
+          }
+        }
+
+        if (mode === 'REPLAY') {
+          loopTime += dt;
+          const allRuns = winningRun ? [...echoes, winningRun] : echoes;
+          const actors = [];
+          allRuns.forEach((e) => {
+            const pos = sampleEcho(e, loopTime);
+            actors.push(pos);
+            while (e._lastDecoyIdx < e.decoys.length && e.decoys[e._lastDecoyIdx] <= loopTime) {
+              emitDecoyWave(pos.x, pos.y, e.color, true);
+              e._lastDecoyIdx++;
+            }
+          });
+          updatePlatesAndLasers(actors);
+          updateGuard(dt, false);
+          if (loopTime >= winDuration) {
+            spawnBurst(diamond.x, diamond.y, '#facc15', 14);
+            loopTime = 0;
+            resetGuard();
+            allRuns.forEach((e) => (e._lastDecoyIdx = 0));
+          }
+          updateHud();
+          return;
+        }
+
+        if (mode !== 'PLAYING') {
+          updateGuard(0, false);
+          return;
+        }
+
+        // Active Gameplay Loop
+        loopTime += dt;
+        if (player.decoyCd > 0) player.decoyCd = Math.max(0, player.decoyCd - dt);
+
+        // Move Player (Keyboard + 360° Analog Joystick)
+        let mx = 0;
+        let my = 0;
+        if (keys.left) mx -= 1;
+        if (keys.right) mx += 1;
+        if (keys.up) my -= 1;
+        if (keys.down) my += 1;
+        if (joy.active) {
+          mx += joy.vx;
+          my += joy.vy;
+        }
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.04) {
+          if (mag > 1) {
+            mx /= mag;
+            my /= mag;
+          }
+          player.x += mx * PLAYER_SPEED * dt;
+          player.y += my * PLAYER_SPEED * dt;
+          player.angle = Math.atan2(my, mx);
+          resolveCircleWalls(player, PLAYER_RADIUS);
+        }
+
+        // Record frame & trail
+        currentFrames.push({ t: loopTime, x: player.x, y: player.y, angle: player.angle });
+        if (mag > 0.04) {
+          trail.push({ x: player.x, y: player.y, alpha: 0.7 });
+          if (trail.length > 26) trail.shift();
+        }
+        trail.forEach((tr) => (tr.alpha = Math.max(0, tr.alpha - dt * 1.4)));
+
+        // Sample Echoes & emit Echo decoys
+        const echoPositions = [];
+        for (const e of echoes) {
+          const pos = sampleEcho(e, loopTime);
+          echoPositions.push({ ...pos, color: e.color });
+          while (e._lastDecoyIdx < e.decoys.length && e.decoys[e._lastDecoyIdx] <= loopTime) {
+            emitDecoyWave(pos.x, pos.y, e.color, true);
+            e._lastDecoyIdx++;
+          }
+        }
+
+        // Pressure plates & lasers
+        updatePlatesAndLasers([player, ...echoPositions]);
+
+        // Guard update & detection
+        updateGuard(dt, true);
+
+        // Paradox Check
+        if (loopTime > PARADOX_GRACE) {
+          for (const ep of echoPositions) {
+            if (Math.hypot(player.x - ep.x, player.y - ep.y) < PARADOX_DIST) {
+              triggerFail(
+                'PARADOXE TEMPOREL !',
+                'Vous avez percuté un ancien Écho. Reprise de la boucle...'
+              );
+              return;
+            }
+          }
+        }
+
+        // Laser Check (active corporeal player only)
+        if (
+          (laser1.active && circleHitsRect(player.x, player.y, PLAYER_RADIUS - 2, laser1)) ||
+          (laser2.active && circleHitsRect(player.x, player.y, PLAYER_RADIUS - 2, laser2))
+        ) {
+          triggerFail(
+            'LASER DÉCLENCHÉ !',
+            'Un Écho doit rester sur la dalle correspondante.'
+          );
+          return;
+        }
+
+        // Guard Vision Check
+        if (guard.seenPlayer) {
+          triggerFail(
+            'REPÉRÉ PAR LE GARDE !',
+            'Contournez son cône de vision ou utilisez un leurre (Espace).'
+          );
+          return;
+        }
+
+        // Diamond Goal Check
+        if (Math.hypot(player.x - diamond.x, player.y - diamond.y) <= diamond.r + PLAYER_RADIUS - 2) {
+          triggerVictory();
+          return;
+        }
+
+        // End of 10s loop
+        if (loopTime >= LOOP_DURATION) {
+          loopTime = LOOP_DURATION;
+          finalizeCurrentLoop();
+          return;
+        }
+
+        updateHud();
+      }
+
+      // ---- Rendering ----
+      function drawGrid() {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Floor tiles
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1;
+        const step = 40;
+        ctx.beginPath();
+        for (let x = step; x < W; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+        }
+        for (let y = step; y < H; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+        }
+        ctx.stroke();
+
+        // Vault room floor tint
+        ctx.fillStyle = 'rgba(232, 121, 249, 0.045)';
+        ctx.fillRect(628, 16, 156, 184);
+      }
+
+      function drawCircuitLines() {
+        ctx.save();
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Cyan wire P1 -> L1
+        ctx.strokeStyle = plate1.active ? '#22d3ee' : 'rgba(34, 211, 238, 0.25)';
+        ctx.setLineDash(plate1.active ? [] : [6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(plate1.x + plate1.r, plate1.y);
+        ctx.lineTo(290, plate1.y);
+        ctx.lineTo(290, 246);
+        ctx.lineTo(laser1.x, 246);
+        ctx.stroke();
+
+        // Magenta wire P2 -> L2
+        ctx.strokeStyle = plate2.active ? '#e879f9' : 'rgba(232, 121, 249, 0.25)';
+        ctx.setLineDash(plate2.active ? [] : [6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(plate2.x + plate2.r, plate2.y);
+        ctx.lineTo(690, plate2.y);
+        ctx.lineTo(690, laser2.y + laser2.h);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawSpawn() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(spawn.x, spawn.y, spawn.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DÉPART', spawn.x, spawn.y + spawn.r + 12);
+        ctx.restore();
+      }
+
+      function drawPlate(p) {
+        ctx.save();
+        if (p.active) {
+          const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r + 18);
+          grad.addColorStop(0, p.color + '88');
+          grad.addColorStop(1, p.color + '00');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r + 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = p.active ? p.color + '44' : 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.active ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = p.active ? '#ffffff' : p.color + '88';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r - 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = p.active ? '#ffffff' : p.color;
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x, p.y);
+        ctx.restore();
+      }
+
+      function drawLaser(l) {
+        ctx.save();
+        if (l.active) {
+          ctx.shadowColor = l.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = l.color;
+          ctx.globalAlpha = flickerAlpha;
+          ctx.fillRect(l.x, l.y, l.w, l.h);
+          ctx.fillStyle = '#ffffff';
+          if (l.h > l.w) ctx.fillRect(l.x + l.w * 0.35, l.y, l.w * 0.3, l.h);
+          else ctx.fillRect(l.x, l.y + l.h * 0.35, l.w, l.h * 0.3);
+        } else {
+          ctx.strokeStyle = l.color + '44';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          if (l.h > l.w) {
+            ctx.moveTo(l.x + l.w / 2, l.y);
+            ctx.lineTo(l.x + l.w / 2, l.y + l.h);
+          } else {
+            ctx.moveTo(l.x, l.y + l.h / 2);
+            ctx.lineTo(l.x + l.w, l.y + l.h / 2);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawWalls() {
+        for (const w of walls) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+          // Subtle neon top bevel
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.fillRect(w.x + 1, w.y + 1, w.w - 2, 3);
+        }
+      }
+
+      function drawDiamond() {
+        ctx.save();
+        const bob = Math.sin(animTime * 3.2) * 3;
+        const cx = diamond.x;
+        const cy = diamond.y + bob;
+
+        const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 38);
+        glow.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+        glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pedestal ring
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(diamond.x, diamond.y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Gem polygon
+        ctx.fillStyle = '#67e8f9';
+        ctx.strokeStyle = '#ecfeff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 16);
+        ctx.lineTo(cx + 14, cy);
+        ctx.lineTo(cx, cy + 16);
+        ctx.lineTo(cx - 14, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner facet
+        ctx.fillStyle = '#cffafe';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx + 7, cy - 1);
+        ctx.lineTo(cx, cy + 6);
+        ctx.lineTo(cx - 7, cy - 1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawGuard() {
+        // Vision cone
+        if (guard.visionPoly.length > 2) {
+          ctx.save();
+          const isAlert = guard.state === 'ALERT' || guard.seenPlayer;
+          const grad = ctx.createRadialGradient(guard.x, guard.y, 8, guard.x, guard.y, GUARD_RANGE);
+          if (isAlert) {
+            grad.addColorStop(0, 'rgba(244, 63, 94, 0.48)');
+            grad.addColorStop(1, 'rgba(244, 63, 94, 0.08)');
+          } else {
+            grad.addColorStop(0, 'rgba(244, 63, 94, 0.34)');
+            grad.addColorStop(1, 'rgba(244, 63, 94, 0.04)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(guard.visionPoly[0].x, guard.visionPoly[0].y);
+          for (let i = 1; i < guard.visionPoly.length; i++) {
+            ctx.lineTo(guard.visionPoly[i].x, guard.visionPoly[i].y);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = isAlert ? 'rgba(251, 113, 133, 0.7)' : 'rgba(244, 63, 94, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Guard robot body
+        ctx.save();
+        ctx.translate(guard.x, guard.y);
+        ctx.rotate(guard.angle);
+
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = guard.state === 'ALERT' ? '#fb7185' : '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-13, -13, 26, 26, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Visor / Eye
+        ctx.fillStyle = '#f43f5e';
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(8, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Alert icon
+        if (guard.state === 'ALERT') {
+          ctx.save();
+          ctx.fillStyle = '#fb7185';
+          ctx.font = 'bold 16px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('?', guard.x, guard.y - 22);
+          ctx.restore();
+        }
+      }
+
+      function drawThief(x, y, angle, color, isGhost, label) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (isGhost) {
+          ctx.globalAlpha = 0.62;
+          // Echo flicker if standing inside an active laser
+          const inLaser =
+            (laser1.active && circleHitsRect(x, y, PLAYER_RADIUS - 2, laser1)) ||
+            (laser2.active && circleHitsRect(x, y, PLAYER_RADIUS - 2, laser2));
+          if (inLaser) ctx.globalAlpha = 0.3 + Math.sin(animTime * 40) * 0.15;
+        }
+
+        // Soft aura
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isGhost ? 10 : 14;
+
+        ctx.fillStyle = isGhost ? color + '55' : color;
+        ctx.strokeStyle = isGhost ? color : '#fef9c3';
+        ctx.lineWidth = isGhost ? 2 : 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, PLAYER_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Direction indicator
+        ctx.rotate(angle);
+        ctx.fillStyle = isGhost ? '#ffffff' : '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(PLAYER_RADIUS - 2, 0);
+        ctx.lineTo(3, -5);
+        ctx.lineTo(3, 5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+
+        if (label) {
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.font = 'bold 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, y - 18);
+          ctx.restore();
+        }
+      }
+
+      function drawSonarAndParticles() {
+        for (const s of sonarWaves) {
+          ctx.save();
+          ctx.strokeStyle = s.color;
+          ctx.globalAlpha = s.alpha * 0.85;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        for (const p of particles) {
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawFrame() {
+        drawGrid();
+        drawCircuitLines();
+        drawSpawn();
+        drawPlate(plate1);
+        drawPlate(plate2);
+        drawLaser(laser1);
+        drawLaser(laser2);
+        drawDiamond();
+
+        // Player motion trail
+        if (mode === 'PLAYING') {
+          for (let i = 0; i < trail.length; i++) {
+            const tr = trail[i];
+            ctx.save();
+            ctx.fillStyle = '#facc15';
+            ctx.globalAlpha = tr.alpha * 0.25;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, 7 * (i / trail.length), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        drawGuard();
+
+        // Draw Echoes
+        if (mode === 'REPLAY' && winningRun) {
+          echoes.forEach((e, idx) => {
+            const pos = sampleEcho(e, loopTime);
+            drawThief(pos.x, pos.y, pos.angle, e.color, true, `E${idx + 1}`);
+          });
+          const wPos = sampleEcho(winningRun, loopTime);
+          drawThief(wPos.x, wPos.y, wPos.angle, '#facc15', false, 'VOUS');
+        } else {
+          echoes.forEach((e, idx) => {
+            const pos = sampleEcho(e, loopTime);
+            drawThief(pos.x, pos.y, pos.angle, e.color, true, `E${idx + 1}`);
+          });
+          drawThief(player.x, player.y, player.angle, '#facc15', false, '');
+        }
+
+        drawWalls();
+        drawSonarAndParticles();
+
+        // Cooldown ring under player when decoy recharging
+        if ((mode === 'PLAYING') && player.decoyCd > 0) {
+          ctx.save();
+          const frac = 1 - player.decoyCd / DECOY_COOLDOWN;
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(
+            player.x,
+            player.y,
+            PLAYER_RADIUS + 5,
+            -Math.PI / 2,
+            -Math.PI / 2 + Math.PI * 2 * frac
+          );
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Floating canvas virtual joystick overlay
+        if (joy.active && joy.source === 'canvas' && (mode === 'READY' || mode === 'PLAYING')) {
+          ctx.save();
+          // Outer ring
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(joy.originX, joy.originY, joy.maxR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Guide line
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(joy.originX, joy.originY);
+          ctx.lineTo(joy.curX, joy.curY);
+          ctx.stroke();
+
+          // Draggable knob
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(joy.curX, joy.curY, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ---- Main Loop ----
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        step(dt);
+        drawFrame();
+        requestAnimationFrame(loop);
+      }
+
+      startReadyState();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
