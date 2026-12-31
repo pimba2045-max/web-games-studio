@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Web Games Studio — Jeux web jouables sur iPad</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #090f1d;
+      --card: #111a2e;
+      --border: #28354f;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --cyan-dark: #062536;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      -webkit-tap-highlight-color: transparent;
+    }
+    a, button {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased px-4 py-6 sm:px-6 sm:py-10">
+  <div class="max-w-5xl mx-auto space-y-8">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-cyan-400 text-slate-950 font-black text-lg flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          WG
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Web Games Studio
+          </h1>
+          <p class="text-sm text-slate-400">
+            Jeux web créatifs · <span class="text-cyan-300 font-semibold">100 % jouables sur iPad (tactile)</span> &amp; desktop
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a
+          href="./docs/pitch-deck.html"
+          class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-sm font-semibold hover:bg-slate-700 active:scale-[0.98] transition inline-flex items-center justify-center"
+        >
+          Pitch Deck (3 slides)
+        </a>
+        <a
+          href="https://github.com/pimba2045-max/web-games-studio"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-sm font-semibold hover:text-white hover:border-slate-500 active:scale-[0.98] transition inline-flex items-center justify-center"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Featured Playable Game: Echo Heist -->
+    <section class="space-y-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">
+          Jouable maintenant
+        </h2>
+      </div>
+
+      <article class="bg-[#111a2e] border-2 border-cyan-500/40 rounded-3xl overflow-hidden shadow-2xl shadow-cyan-950/40 grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-7 relative aspect-video lg:aspect-auto lg:min-h-[300px] bg-slate-950">
+          <img
+            src="./docs/assets/echo_heist.jpg"
+            alt="Echo Heist — jeu de braquage temporel solo-coop"
+            class="w-full h-full object-cover"
+          />
+          <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+            <span class="px-3 py-1 rounded-full bg-slate-950/85 border border-cyan-400/50 text-cyan-300 text-xs font-bold backdrop-blur-sm">
+              Niveau 1 disponible
+            </span>
+            <span class="px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-400/50 text-emerald-300 text-xs font-bold backdrop-blur-sm">
+              Jouable sur iPad · Tactile 360°
+            </span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <p class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">
+              Action-Puzzle Arcade · Boucles de 10 s
+            </p>
+            <h3 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              ECHO HEIST
+            </h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Vous êtes votre propre équipe de braqueurs. Synchronisez vos clones fantômes sur les dalles de pression, distrayez le garde robotique avec un leurre sonore et volez le diamant sans provoquer de Paradoxe !
+            </p>
+            <div class="flex flex-wrap gap-2 text-xs text-slate-300 pt-1">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Joystick virtuel 360°</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Multi-touch iPad</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Clavier ZQSD</span>
+            </div>
+          </div>
+
+          <a
+            href="./games/echo-heist/"
+            class="min-h-[54px] w-full px-6 py-3 rounded-2xl bg-cyan-400 text-slate-950 text-base font-extrabold tracking-tight hover:bg-cyan-300 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+          >
+            Jouer maintenant →
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Upcoming Concepts -->
+    <section class="space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">
+        Prochains concepts (en conception)
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Alchimot -->
+        <article class="bg-[#111a2e] border border-[#28354f] rounded-2xl overflow-hidden flex flex-col">
+          <div class="relative aspect-video bg-slate-950">
+            <img
+              src="./docs/assets/alchimot.jpg"
+              alt="Alchimot — Duel de mots et physique élémentaire"
+              class="w-full h-full object-cover opacity-90"
+            />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 border border-amber-400/50 text-amber-300 text-xs font-bold backdrop-blur-sm">
+              Concept
+            </span>
+          </div>
+          <div class="p-5 space-y-2 flex-1 flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-amber-400 font-semibold">
+                Word-Battler Tactique · 90 s
+              </p>
+              <h3 class="text-xl font-extrabold text-white">ALCHIMOT</h3>
+              <p class="text-sm text-slate-400 leading-relaxed">
+                Un duel de mots sur une balance instable où chaque lettre possède un poids et un pouvoir élémentaire (Feu, Glace, Vent, Plomb).
+              </p>
+            </div>
+            <p class="text-xs text-slate-500 pt-2">
+              Contrôle iPad prévu : glisser-déposer tactile des tuiles.
+            </p>
+          </div>
+        </article>
+
+        <!-- Tiny Planet Express -->
+        <article class="bg-[#111a2e] border border-[#28354f] rounded-2xl overflow-hidden flex flex-col">
+          <div class="relative aspect-video bg-slate-950">
+            <img
+              src="./docs/assets/tiny_planet_express.jpg"
+              alt="Tiny Planet Express — Logistique orbitale par gravité"
+              class="w-full h-full object-cover opacity-90"
+            />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 border border-violet-400/50 text-violet-300 text-xs font-bold backdrop-blur-sm">
+              Concept
+            </span>
+          </div>
+          <div class="p-5 space-y-2 flex-1 flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-violet-400 font-semibold">
+                Puzzle-Arcade Physique · 1–2 min
+              </p>
+              <h3 class="text-xl font-extrabold text-white">TINY PLANET EXPRESS</h3>
+              <p class="text-sm text-slate-400 leading-relaxed">
+                Livrez des colis entre planètes miniatures en utilisant l'effet fronde de la gravité et des trous noirs.
+              </p>
+            </div>
+            <p class="text-xs text-slate-500 pt-2">
+              Contrôle iPad prévu : fronde tactile à un seul doigt.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+      <span>Web Games Studio — Exigence tactile iPadOS sur tous les jeux.</span>
+      <a
+        href="./docs/pitch-deck.html"
+        class="text-cyan-400 hover:underline font-medium"
+      >
+        Ouvrir la présentation complète (3 slides)
+      </a>
+    </footer>
+  </div>
+</body>
+</html>
