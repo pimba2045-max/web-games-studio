@@ -1,6 +1,6 @@
 # Idées de jeux web
 
-Présentation détaillée des 3 concepts créatifs retenus pour **Web Games Studio**. Une version interactive à 3 slides (avec export PDF paysage) est également disponible dans [`pitch-deck.html`](./pitch-deck.html).
+Présentation détaillée des 4 concepts créatifs retenus pour **Web Games Studio**. Une version interactive à 4 slides (avec export PDF paysage) est également disponible dans [`pitch-deck.html`](./pitch-deck.html).
 
 ---
 
@@ -49,6 +49,22 @@ Présentation détaillée des 3 concepts créatifs retenus pour **Web Games Stud
   2. **Astres interactifs** : Planètes mobiles, trous noirs aspirants et satellites-trampolines transforment chaque tir en billard cosmique.
   3. **Combo Hyper-Livraison** : Enchaîner 3 assistances gravitationnelles en un seul tir active le multiplicateur ×5.
 - **Pourquoi ça attire les joueurs** : Jouable à un seul doigt (mobile, iPad et desktop), sensation physique ultra-satisfaisante et éditeur de systèmes solaires partageables par URL.
+
+---
+
+## 4. Bridge Squad — Assaut sur le Pont
+
+![Capture conceptuelle de Bridge Squad](./assets/bridge_squad.jpg)
+
+- **Genre** : Arcade Shooter Runner
+- **Durée de session** : 1 à 2 minutes
+- **Contrôles cibles** : Tactile iPad (glissement horizontal direct sur le pont ou la barre inférieure + boutons multi-touch *Puissance* / *Escouade*) · Clavier desktop (`←`/`→`, `Q`/`D`, `1`/`2`, `R`)
+- **Le Concept** : Menez une escouade tactique sur un pont océanique en tirant sans relâche pour débloquer des armes, faire basculer des portails multiplicateurs et terrasser des boss géants.
+- **Mécanique principale** :
+  1. **Portails évolutifs au tir** : Glissez à gauche ou à droite pour viser les barrières (`×3`, `+50`, `÷2`, `-20`) — vos rafales transforment les malus rouges en multiplicateurs bleus avant de les traverser.
+  2. **Arsenal & Barils TNT** : Brisez les caisses dorées pour améliorer votre niveau d'arme et votre cadence de tir, ou faites exploser les barils TNT au milieu des lignes ennemies.
+  3. **Escouade vs Boss Géants** : Faites grossir votre armée jusqu'à plus de 100 soldats, investissez vos pièces en *Puissance* et *Taille d'escouade*, et esquivez les barrages du Mech Titan final.
+- **Pourquoi ça attire les joueurs** : Prise en main immédiate à un seul doigt sur iPad et mobile, progression explosive ultra-satisfaisante et montée en puissance visuelle instantanée.
 
 ---
 

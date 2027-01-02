@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>BRIDGE SQUAD — Assaut sur le Pont</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #081224;
+      --card: #0f1c34;
+      --border: #253a5e;
+      --card-border: #1a2d4d;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --sky: #38bdf8;
+      --red: #f43f5e;
+      --gold: #f59e0b;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #152b4f 0%, #081224 72%);
+      color: var(--fg);
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas, .slide-track {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    button, a {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .game-shell {
+      height: 100dvh;
+      padding-top: max(6px, env(safe-area-inset-top));
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+    }
+
+    .canvas-stage {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      max-height: calc(100dvh - 165px);
+      aspect-ratio: 540 / 820;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+    .cta-pulse {
+      animation: pulseBorder 1.8s infinite;
+    }
+
+    .thumb-glow {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="game-shell max-w-3xl mx-auto flex flex-col items-center justify-between gap-1.5">
+
+    <!-- Compact Top Header -->
+    <header class="w-full bg-[var(--card)]/95 border border-[var(--border)] rounded-2xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-lg shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <a
+          href="../../index.html"
+          class="min-h-[44px] px-2.5 rounded-xl bg-slate-900 border border-[var(--border)] text-slate-200 text-xs font-bold hover:bg-slate-800 active:scale-95 transition inline-flex items-center justify-center shrink-0"
+          aria-label="Retour au hub"
+        >
+          ← Hub
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 font-black text-xs flex items-center justify-center shadow shrink-0 hidden sm:flex">
+          BS
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xs sm:text-sm font-black tracking-tight text-white truncate">
+            BRIDGE SQUAD
+          </h1>
+          <p class="text-[11px] text-sky-300 font-semibold truncate">
+            Niveau 1 — Pont de l'Île Rouge
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Coins -->
+        <div class="min-h-[40px] px-2 sm:px-2.5 rounded-xl bg-slate-950/90 border border-amber-500/40 flex items-center gap-1 text-xs font-mono font-bold tabular-nums text-amber-300">
+          <span aria-hidden="true">🪙</span>
+          <span id="hud-coins">$300</span>
+        </div>
+        <!-- Diamonds -->
+        <div class="min-h-[40px] px-2 sm:px-2.5 rounded-xl bg-slate-950/90 border border-cyan-400/40 hidden sm:flex items-center gap-1 text-xs font-mono font-bold tabular-nums text-cyan-300">
+          <span aria-hidden="true">💎</span>
+          <span id="hud-gems">0</span>
+        </div>
+        <button
+          id="btn-sound"
+          type="button"
+          class="min-h-[44px] px-2.5 rounded-xl bg-slate-900 border border-[var(--border)] text-xs font-bold text-slate-100 hover:bg-slate-800 active:scale-95 transition"
+          aria-label="Activer ou couper le son"
+        >
+          Son ON
+        </button>
+        <button
+          id="btn-restart"
+          type="button"
+          class="min-h-[44px] px-2.5 rounded-xl bg-rose-500/90 text-white text-xs font-extrabold hover:bg-rose-400 active:scale-95 transition"
+          aria-label="Rejouer le niveau"
+        >
+          Rejouer
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2.5D Bridge Canvas Stage -->
+    <main class="w-full flex-1 min-h-0 flex items-center justify-center">
+      <div class="canvas-stage relative rounded-2xl overflow-hidden border-2 border-[var(--border)] shadow-2xl bg-[#1a8cc7]">
+        <canvas
+          id="game-canvas"
+          width="540"
+          height="820"
+          class="w-full h-full block cursor-ew-resize"
+        ></canvas>
+
+        <!-- Start Overlay -->
+        <div
+          id="overlay-start"
+          class="absolute inset-0 flex flex-col items-center justify-end pb-14 px-5 text-center pointer-events-none"
+          style="background: linear-gradient(to top, rgba(6, 15, 32, 0.88) 0%, rgba(6, 15, 32, 0.35) 55%, rgba(6, 15, 32, 0.1) 100%);"
+        >
+          <div class="pointer-events-auto pop-in w-full max-w-[360px] bg-slate-950/85 border border-sky-400/50 rounded-3xl p-4 sm:p-5 backdrop-blur-md shadow-2xl space-y-3">
+            <div class="flex items-center justify-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[11px] font-bold uppercase tracking-wider">
+                Niveau 1
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[11px] font-bold uppercase tracking-wider">
+                Boss : Mech Titan
+              </span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">
+              BRIDGE SQUAD
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-200 leading-snug">
+              Tirez sur les <span class="text-sky-300 font-bold">portails rouges</span> pour les convertir en bonus, brisez les <span class="text-amber-300 font-bold">caisses d'armes</span> et explosez les <span class="text-rose-400 font-bold">barils TNT</span> !
+            </p>
+            <p class="text-[11px] font-semibold text-sky-200/90">
+              Touchez / Glissez pour lancer l'assaut !
+            </p>
+            <button
+              id="btn-start"
+              type="button"
+              class="cta-pulse min-h-[52px] w-full rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-cyan-400 text-slate-950 text-sm font-black tracking-wide uppercase hover:brightness-110 active:scale-[0.98] transition shadow-lg"
+            >
+              Lancer l'assaut ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- Victory Overlay -->
+        <div
+          id="overlay-victory"
+          class="hidden absolute inset-0 flex items-center justify-center p-5 bg-slate-950/70 backdrop-blur-sm"
+        >
+          <div class="pop-in w-full max-w-[360px] bg-gradient-to-b from-[#13294d] to-[#0b172c] border-2 border-amber-400/70 rounded-3xl p-5 text-center shadow-2xl space-y-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-300 text-xs font-black uppercase tracking-wider">
+              ★ Pont libéré ! ★
+            </div>
+            <div>
+              <h2 class="text-2xl font-black text-white">VICTOIRE !</h2>
+              <p class="text-xs text-sky-200 mt-0.5">Le Mech Titan a été pulvérisé !</p>
+            </div>
+
+            <div class="flex items-center justify-center gap-3">
+              <div class="px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-sm font-mono font-black">
+                +$500
+              </div>
+              <div class="px-3.5 py-2 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-sm font-mono font-black">
+                +25 💎
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-left">
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-700/70">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Troupes restantes</p>
+                <p id="win-troops" class="text-base font-mono font-black text-sky-300">×0</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-700/70">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Niveau d'arme</p>
+                <p id="win-weapon" class="text-base font-mono font-black text-amber-300">NIV. 1</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-700/70">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Pièces totales</p>
+                <p id="win-coins" class="text-base font-mono font-black text-emerald-300">$0</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-700/70">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Temps</p>
+                <p id="win-time" class="text-base font-mono font-black text-white">0 s</p>
+              </div>
+            </div>
+
+            <button
+              id="btn-win-replay"
+              type="button"
+              class="min-h-[52px] w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 text-sm font-black uppercase tracking-wide hover:brightness-105 active:scale-[0.98] transition shadow-lg"
+            >
+              Rejouer le Niveau 1
+            </button>
+          </div>
+        </div>
+
+        <!-- Defeat Overlay -->
+        <div
+          id="overlay-defeat"
+          class="hidden absolute inset-0 flex items-center justify-center p-5 bg-slate-950/75 backdrop-blur-sm"
+        >
+          <div class="pop-in w-full max-w-[350px] bg-gradient-to-b from-[#301321] to-[#130d1d] border-2 border-rose-500/70 rounded-3xl p-5 text-center shadow-2xl space-y-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-black uppercase tracking-wider">
+              Escouade décimée
+            </div>
+            <div>
+              <h2 class="text-2xl font-black text-white">DÉFAITE</h2>
+              <p class="text-xs text-rose-200/90 mt-1">
+                Vos améliorations achetées restent actives pour la tentative suivante !
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-left">
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-rose-500/30">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Distance</p>
+                <p id="lose-dist" class="text-base font-mono font-black text-white">0 %</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/70 border border-rose-500/30">
+                <p class="text-[10px] uppercase font-bold text-slate-400">Pièces gagnées</p>
+                <p id="lose-coins" class="text-base font-mono font-black text-amber-300">$0</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <button
+                id="btn-lose-retry"
+                type="button"
+                class="min-h-[52px] w-full rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 text-sm font-black uppercase tracking-wide hover:brightness-110 active:scale-[0.98] transition shadow-lg"
+              >
+                Réessayer (bonus gardés)
+              </button>
+              <button
+                id="btn-lose-reset"
+                type="button"
+                class="min-h-[44px] w-full rounded-2xl bg-slate-900/90 border border-slate-600 text-slate-200 text-xs font-bold hover:bg-slate-800 active:scale-[0.98] transition"
+              >
+                Réinitialiser tout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Touch Upgrade Bar + Interactive Slide Track -->
+    <footer class="w-full max-w-[560px] shrink-0 space-y-1.5">
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="btn-upgrade-power"
+          type="button"
+          class="min-h-[52px] px-2.5 py-1.5 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border-2 border-slate-500/80 text-white shadow-lg flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] transition disabled:opacity-50 disabled:grayscale"
+        >
+          <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-base shrink-0" aria-hidden="true">🔫</span>
+          <span class="text-left leading-tight min-w-0">
+            <span class="block text-[11px] sm:text-xs font-black tracking-wide uppercase truncate">Puissance</span>
+            <span id="lbl-power" class="block text-[11px] font-mono font-bold text-amber-300 truncate">NIV. 1 · $150</span>
+          </span>
+        </button>
+
+        <button
+          id="btn-upgrade-army"
+          type="button"
+          class="min-h-[52px] px-2.5 py-1.5 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border-2 border-slate-500/80 text-white shadow-lg flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.97] transition disabled:opacity-50 disabled:grayscale"
+        >
+          <span class="w-8 h-8 rounded-xl bg-sky-400/20 border border-sky-300/40 flex items-center justify-center text-base shrink-0" aria-hidden="true">👥</span>
+          <span class="text-left leading-tight min-w-0">
+            <span class="block text-[11px] sm:text-xs font-black tracking-wide uppercase truncate">Escouade (+6)</span>
+            <span id="lbl-army" class="block text-[11px] font-mono font-bold text-sky-300 truncate">NIV. 1 · $150</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Interactive Slide Strip (supports dragging straight on the bar too) -->
+      <div
+        id="slide-track"
+        class="slide-track relative h-[36px] w-full rounded-full bg-slate-900/90 border border-sky-400/40 flex items-center justify-center overflow-hidden cursor-ew-resize"
+        aria-label="Glisser pour déplacer l'escouade"
+      >
+        <div
+          id="slide-thumb"
+          class="thumb-glow absolute top-1 bottom-1 w-14 rounded-full bg-gradient-to-r from-sky-400/80 to-blue-500/80 border border-sky-200/70 pointer-events-none"
+          style="left: calc(50% - 28px);"
+        ></div>
+        <span class="relative z-10 text-[11px] font-extrabold tracking-widest uppercase text-white/95 drop-shadow pointer-events-none">
+          ◀ Glisser pour déplacer ▶
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // CANVAS & PROJECTION (2.5D bridge perspective)
+      // ============================================================
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const LOGICAL_W = 540;
+      const LOGICAL_H = 820;
+      const HORIZON_Y = 148;
+      const SQUAD_Y = 685;
+      const TOP_HALF_W = 68;
+      const BOT_HALF_W = 242;
+      const LEVEL_LENGTH = 1000;
+      const VIEW_DIST = 210; // Distance ahead visible on the bridge (d - distance)
+      const MAX_LANE = 0.88;
+
+      function setupDPR() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(LOGICAL_W * dpr);
+        canvas.height = Math.round(LOGICAL_H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      setupDPR();
+      window.addEventListener('resize', setupDPR);
+
+      function clamp(v, min, max) {
+        return v < min ? min : v > max ? max : v;
+      }
+
+      // z ∈ [0, 1] : 0 = horizon (far), 1 = squad line (near), >1 = slightly behind squad
+      function project(laneX, z) {
+        const cz = Math.max(0.01, z);
+        const curve = Math.pow(cz, 1.42);
+        const y = HORIZON_Y + (SQUAD_Y - HORIZON_Y) * curve;
+        const halfW = TOP_HALF_W + (BOT_HALF_W - TOP_HALF_W) * curve;
+        const x = LOGICAL_W * 0.5 + laneX * halfW;
+        const scale = 0.28 + 0.72 * curve;
+        return { x, y, halfW, scale, curve };
+      }
+
+      function distToZ(worldD, currentDist) {
+        const ahead = worldD - currentDist;
+        return 1 - ahead / VIEW_DIST;
+      }
+
+      // ============================================================
+      // WEB AUDIO (iPadOS-safe procedural sound effects)
+      // ============================================================
+      let audioCtx = null;
+      let soundOn = true;
+      let lastShotSfx = 0;
+      let lastHitSfx = 0;
+
+      function unlockAudio() {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, endFreq, dur, type = 'sine', vol = 0.06, delay = 0) {
+        if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), now + dur);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function playNoise(dur, vol = 0.08, cutoff = 500) {
+        if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const sampleCount = Math.floor(audioCtx.sampleRate * dur);
+        const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(cutoff, now);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(now);
+      }
+
+      function sfxShot() {
+        const now = performance.now();
+        if (now - lastShotSfx < 95) return;
+        lastShotSfx = now;
+        playTone(300 + Math.random() * 90, 120, 0.045, 'triangle', 0.022);
+      }
+
+      function sfxHit() {
+        const now = performance.now();
+        if (now - lastHitSfx < 65) return;
+        lastHitSfx = now;
+        playTone(190 + Math.random() * 60, 80, 0.04, 'square', 0.015);
+      }
+
+      function sfxExplosion() {
+        playNoise(0.38, 0.16, 420);
+        playTone(120, 32, 0.34, 'sawtooth', 0.11);
+      }
+
+      function sfxGateGood() {
+        playTone(523, 659, 0.12, 'triangle', 0.08, 0);
+        playTone(659, 880, 0.16, 'triangle', 0.08, 0.06);
+      }
+
+      function sfxGateBad() {
+        playTone(260, 140, 0.2, 'sawtooth', 0.075, 0);
+        playTone(170, 95, 0.22, 'sawtooth', 0.075, 0.08);
+      }
+
+      function sfxWeaponUp() {
+        playTone(440, 587, 0.1, 'triangle', 0.09, 0);
+        playTone(587, 784, 0.12, 'triangle', 0.09, 0.07);
+        playTone(784, 1046, 0.2, 'triangle', 0.1, 0.14);
+      }
+
+      function sfxBossAlert() {
+        playTone(180, 110, 0.28, 'sawtooth', 0.09, 0);
+        playTone(180, 110, 0.28, 'sawtooth', 0.09, 0.32);
+      }
+
+      function sfxVictory() {
+        const notes = [523, 659, 784, 1046];
+        notes.forEach((n, i) => playTone(n, n, 0.22, 'triangle', 0.09, i * 0.11));
+      }
+
+      function sfxDefeat() {
+        const notes = [330, 277, 220, 165];
+        notes.forEach((n, i) => playTone(n, n * 0.92, 0.25, 'sawtooth', 0.07, i * 0.14));
+      }
+
+      function sfxUpgrade() {
+        playTone(520, 820, 0.14, 'triangle', 0.08);
+      }
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const elCoins = document.getElementById('hud-coins');
+      const elGems = document.getElementById('hud-gems');
+      const elSound = document.getElementById('btn-sound');
+      const elRestart = document.getElementById('btn-restart');
+      const elStartBtn = document.getElementById('btn-start');
+      const elWinReplay = document.getElementById('btn-win-replay');
+      const elLoseRetry = document.getElementById('btn-lose-retry');
+      const elLoseReset = document.getElementById('btn-lose-reset');
+      const elOverlayStart = document.getElementById('overlay-start');
+      const elOverlayVictory = document.getElementById('overlay-victory');
+      const elOverlayDefeat = document.getElementById('overlay-defeat');
+      const elBtnPower = document.getElementById('btn-upgrade-power');
+      const elBtnArmy = document.getElementById('btn-upgrade-army');
+      const elLblPower = document.getElementById('lbl-power');
+      const elLblArmy = document.getElementById('lbl-army');
+      const elSlideTrack = document.getElementById('slide-track');
+      const elSlideThumb = document.getElementById('slide-thumb');
+
+      // ============================================================
+      // GAME STATE
+      // ============================================================
+      const meta = {
+        coins: 300,
+        gems: 0,
+        powerLvl: 1,
+        armyLvl: 1,
+      };
+
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'boss' | 'victory' | 'defeat'
+        distance: 0,
+        runTime: 0,
+        runCoinsEarned: 0,
+        scrollSpeed: 16.0,
+        laneX: 0,
+        targetLaneX: 0,
+        troops: 12,
+        weaponLevel: 1,
+        fireRateBonus: 0, // percentage e.g. 0.30 = +30%
+        fireCooldown: 0,
+        muzzleFlash: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        screenFlash: 0,
+        screenFlashColor: '#38bdf8',
+        bossWarned: false,
+        waveTick: 0,
+        gates: [],
+        crates: [],
+        barrels: [],
+        enemies: [],
+        bullets: [],
+        particles: [],
+        floats: [],
+        shockwaves: [],
+        hazards: [],
+        boss: null,
+        clouds: [],
+        islands: [],
+      };
+
+      function getPowerCost() {
+        return Math.round(150 * Math.pow(1.48, meta.powerLvl - 1) / 10) * 10;
+      }
+
+      function getArmyCost() {
+        return Math.round(150 * Math.pow(1.42, meta.armyLvl - 1) / 10) * 10;
+      }
+
+      function getWeaponInfo() {
+        const lvl = state.weaponLevel;
+        if (lvl >= 18) return { name: 'MINIGUN', color: '#f97316', streams: 4, bulletColor: '#fde047' };
+        if (lvl >= 12) return { name: 'PLASMA', color: '#38bdf8', streams: 3, bulletColor: '#7dd3fc' };
+        if (lvl >= 6) return { name: 'DOUBLE RAFALE', color: '#fbbf24', streams: 2, bulletColor: '#fef08a' };
+        return { name: 'FUSIL', color: '#e2e8f0', streams: 1, bulletColor: '#fde68a' };
+      }
+
+      function updateHUD() {
+        elCoins.textContent = `$${Math.floor(meta.coins).toLocaleString('fr-FR')}`;
+        elGems.textContent = `${meta.gems}`;
+
+        const pCost = getPowerCost();
+        const aCost = getArmyCost();
+        elLblPower.textContent = `NIV. ${meta.powerLvl} · $${pCost}`;
+        elLblArmy.textContent = `NIV. ${meta.armyLvl} · $${aCost}`;
+        elBtnPower.disabled = meta.coins < pCost;
+        elBtnArmy.disabled = meta.coins < aCost;
+      }
+
+      function updateSlideThumb() {
+        const pct = (state.laneX / MAX_LANE) * 0.42 + 0.5;
+        elSlideThumb.style.left = `calc(${(pct * 100).toFixed(1)}% - 28px)`;
+      }
+
+      // ============================================================
+      // SCENERY INITIALIZATION
+      // ============================================================
+      function initScenery() {
+        state.clouds = [
+          { x: 60, y: 42, w: 92, h: 26, speed: 6 },
+          { x: 240, y: 28, w: 120, h: 30, speed: 4.5 },
+          { x: 430, y: 54, w: 100, h: 24, speed: 5.5 },
+          { x: 140, y: 82, w: 74, h: 20, speed: 7 },
+          { x: 375, y: 92, w: 80, h: 22, speed: 6.2 },
+        ];
+        state.islands = [
+          { side: -1, z: 0.16, size: 1.0, trees: 3 },
+          { side: 1, z: 0.34, size: 1.15, trees: 4 },
+          { side: -1, z: 0.62, size: 0.9, trees: 2 },
+          { side: 1, z: 0.85, size: 1.05, trees: 3 },
+        ];
+      }
+
+      // ============================================================
+      // LEVEL 1 SCRIPTED ENCOUNTERS (10 balanced encounters: 85 -> 930)
+      // ============================================================
+      function buildLevel1() {
+        state.gates = [];
+        state.crates = [];
+        state.barrels = [];
+        state.enemies = [];
+        state.hazards = [];
+        state.boss = null;
+
+        let nextGateRow = 1;
+        function addGatePair(d, leftSpec, rightSpec) {
+          const rowId = nextGateRow++;
+          state.gates.push({
+            id: `${rowId}L`,
+            rowId,
+            d,
+            side: -1,
+            laneMin: -0.94,
+            laneMax: -0.04,
+            type: leftSpec.type,
+            value: leftSpec.value,
+            charge: 0,
+            chargeMax: leftSpec.chargeMax || 85,
+            used: false,
+            hitFlash: 0,
+            bounce: 0,
+          });
+          state.gates.push({
+            id: `${rowId}R`,
+            rowId,
+            d,
+            side: 1,
+            laneMin: 0.04,
+            laneMax: 0.94,
+            type: rightSpec.type,
+            value: rightSpec.value,
+            charge: 0,
+            chargeMax: rightSpec.chargeMax || 85,
+            used: false,
+            hitFlash: 0,
+            bounce: 0,
+          });
+        }
+
+        function addEnemyWave(d, count, opts = {}) {
+          const isMiniMech = opts.mechs || 0;
+          const baseHp = opts.hp || 24;
+          const spread = opts.spread || 0.72;
+          const cols = Math.min(5, count);
+          for (let i = 0; i < count; i++) {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const lx = cols === 1 ? 0 : -spread + (spread * 2 * col) / (cols - 1);
+            const jitter = (Math.sin(i * 12.7 + d) * 0.06);
+            const isMech = i < isMiniMech;
+            state.enemies.push({
+              d: d + row * 12,
+              laneX: clamp(lx + jitter, -0.82, 0.82),
+              baseLane: clamp(lx + jitter, -0.82, 0.82),
+              hp: isMech ? baseHp * 3.8 : baseHp,
+              maxHp: isMech ? baseHp * 3.8 : baseHp,
+              isMech,
+              speed: isMech ? 3.5 : 5.2,
+              damage: isMech ? 6 : 2,
+              reward: isMech ? 45 : 15,
+              hitFlash: 0,
+              dead: false,
+              phase: i * 0.9,
+            });
+          }
+        }
+
+        // 1) d = 85 : Introductory gate pair (+10 vs -10 shootable)
+        addGatePair(85, { type: 'add', value: 10, chargeMax: 55 }, { type: 'add', value: -10, chargeMax: 40 });
+
+        // 2) d = 165 : Golden weapon crate (+5 weapon lvl, fire rate +30%) + wood crate + first red wave
+        state.crates.push({
+          d: 165,
+          laneX: -0.46,
+          halfW: 0.25,
+          kind: 'weapon',
+          hp: 90,
+          maxHp: 90,
+          weaponBoost: 5,
+          rateBoost: 0.30,
+          label: '+5 NIV. ARME',
+          sublabel: 'CADENCE +30%',
+          hitFlash: 0,
+          dead: false,
+        });
+        state.crates.push({
+          d: 165,
+          laneX: 0.44,
+          halfW: 0.24,
+          kind: 'wood',
+          hp: 100,
+          maxHp: 100,
+          rewardCoins: 80,
+          rewardTroops: 4,
+          hitFlash: 0,
+          dead: false,
+        });
+        addEnemyWave(205, 5, { hp: 22, spread: 0.58 });
+
+        // 3) d = 265 : Multiplier gate vs division gate
+        addGatePair(265, { type: 'mul', value: 2, chargeMax: 130 }, { type: 'div', value: 2, chargeMax: 70 });
+
+        // 4) d = 345 : Red squad with TNT barrels in the middle!
+        addEnemyWave(355, 8, { hp: 32, spread: 0.72 });
+        state.barrels.push({ d: 342, laneX: -0.25, hp: 35, maxHp: 35, hitFlash: 0, dead: false });
+        state.barrels.push({ d: 342, laneX: 0.25, hp: 35, maxHp: 35, hitFlash: 0, dead: false });
+
+        // 5) d = 430 : Fire rate gate vs negative troop gate
+        addGatePair(430, { type: 'rate', value: 35, chargeMax: 110 }, { type: 'add', value: -20, chargeMax: 65 });
+
+        // 6) d = 515 : Second weapon crate (Double Rafale) + tough wood crates + mini-mech squad
+        state.crates.push({
+          d: 515,
+          laneX: 0.46,
+          halfW: 0.26,
+          kind: 'weapon',
+          hp: 260,
+          maxHp: 260,
+          weaponBoost: 6,
+          rateBoost: 0.25,
+          label: 'DOUBLE RAFALE',
+          sublabel: '+6 NIV. ARME',
+          hitFlash: 0,
+          dead: false,
+        });
+        state.crates.push({
+          d: 515,
+          laneX: -0.45,
+          halfW: 0.24,
+          kind: 'wood',
+          hp: 190,
+          maxHp: 190,
+          rewardCoins: 140,
+          rewardTroops: 8,
+          hitFlash: 0,
+          dead: false,
+        });
+        addEnemyWave(550, 10, { hp: 40, mechs: 2, spread: 0.74 });
+
+        // 7) d = 620 : Big multiplier gate (×2 chargeable to ×3) vs -20 (matches screenshot fantasy!)
+        addGatePair(620, { type: 'mul', value: 2, chargeMax: 170 }, { type: 'add', value: -20, chargeMax: 85 });
+
+        // 8) d = 705 : TNT ambush + wood HP crates + armored mini-mechs
+        state.barrels.push({ d: 700, laneX: 0.0, hp: 50, maxHp: 50, hitFlash: 0, dead: false });
+        state.barrels.push({ d: 716, laneX: -0.48, hp: 45, maxHp: 45, hitFlash: 0, dead: false });
+        state.crates.push({
+          d: 710,
+          laneX: 0.46,
+          halfW: 0.25,
+          kind: 'wood',
+          hp: 280,
+          maxHp: 280,
+          rewardCoins: 180,
+          rewardTroops: 10,
+          hitFlash: 0,
+          dead: false,
+        });
+        addEnemyWave(725, 11, { hp: 48, mechs: 2, spread: 0.75 });
+
+        // 9) d = 815 : Final plasma weapon crate + +25 bonus gate
+        addGatePair(815, { type: 'add', value: 25, chargeMax: 150 }, { type: 'rate', value: 40, chargeMax: 140 });
+        state.crates.push({
+          d: 865,
+          laneX: -0.44,
+          halfW: 0.26,
+          kind: 'weapon',
+          hp: 400,
+          maxHp: 400,
+          weaponBoost: 6,
+          rateBoost: 0.40,
+          label: 'FUSIL PLASMA',
+          sublabel: 'CADENCE +40%',
+          hitFlash: 0,
+          dead: false,
+        });
+        state.crates.push({
+          d: 865,
+          laneX: 0.44,
+          halfW: 0.24,
+          kind: 'wood',
+          hp: 320,
+          maxHp: 320,
+          rewardCoins: 200,
+          rewardTroops: 12,
+          hitFlash: 0,
+          dead: false,
+        });
+        state.barrels.push({ d: 882, laneX: 0.0, hp: 55, maxHp: 55, hitFlash: 0, dead: false });
+
+        // 10) d = 930 : Final Boss — MECH TITAN
+        state.boss = {
+          d: 930,
+          laneX: 0,
+          hp: 3200,
+          maxHp: 3200,
+          active: false,
+          dead: false,
+          hitFlash: 0,
+          attackTimer: 1.9,
+          reinforceTimer: 5.5,
+          walkPhase: 0,
+          zPos: 0.28,
+        };
+      }
+
+      function resetRun(resetMeta = false) {
+        if (resetMeta) {
+          meta.coins = 300;
+          meta.gems = 0;
+          meta.powerLvl = 1;
+          meta.armyLvl = 1;
+        }
+        state.phase = 'start';
+        state.distance = 0;
+        state.runTime = 0;
+        state.runCoinsEarned = 0;
+        state.scrollSpeed = 16.0;
+        state.laneX = 0;
+        state.targetLaneX = 0;
+        state.troops = 12 + (meta.armyLvl - 1) * 6;
+        state.weaponLevel = 1;
+        state.fireRateBonus = 0;
+        state.fireCooldown = 0;
+        state.muzzleFlash = 0;
+        state.shakeTime = 0;
+        state.shakeMag = 0;
+        state.screenFlash = 0;
+        state.bossWarned = false;
+        state.waveTick = 0;
+        state.bullets = [];
+        state.particles = [];
+        state.floats = [];
+        state.shockwaves = [];
+        buildLevel1();
+
+        elOverlayStart.classList.remove('hidden');
+        elOverlayVictory.classList.add('hidden');
+        elOverlayDefeat.classList.add('hidden');
+        updateHUD();
+        updateSlideThumb();
+      }
+
+      function startRun() {
+        if (state.phase !== 'start') return;
+        unlockAudio();
+        state.phase = 'playing';
+        elOverlayStart.classList.add('hidden');
+        spawnFloat('ASSAUT !', LOGICAL_W * 0.5, 510, '#38bdf8', 30);
+      }
+
+      // ============================================================
+      // INPUT (Pointer Events + multi-touch + Slide Track + Keyboard)
+      // ============================================================
+      let activePointerId = null;
+      let pointerStartX = 0;
+      let laneStartX = 0;
+
+      function clientXToLaneDelta(dx, el) {
+        const rect = el.getBoundingClientRect();
+        const width = Math.max(200, rect.width);
+        return (dx / width) * (MAX_LANE * 2.25);
+      }
+
+      function onDragStart(e, el, isTrack) {
+        unlockAudio();
+        if (state.phase === 'victory' || state.phase === 'defeat') return;
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        el.setPointerCapture?.(e.pointerId);
+        pointerStartX = e.clientX;
+        if (isTrack) {
+          const rect = el.getBoundingClientRect();
+          const rel = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          state.targetLaneX = clamp(rel * MAX_LANE * 1.15, -MAX_LANE, MAX_LANE);
+        }
+        laneStartX = state.targetLaneX;
+        if (state.phase === 'start') startRun();
+      }
+
+      function onDragMove(e, el, isTrack) {
+        if (e.pointerId !== activePointerId) return;
+        if (isTrack) {
+          const rect = el.getBoundingClientRect();
+          const rel = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          state.targetLaneX = clamp(rel * MAX_LANE * 1.15, -MAX_LANE, MAX_LANE);
+        } else {
+          const dx = e.clientX - pointerStartX;
+          state.targetLaneX = clamp(laneStartX + clientXToLaneDelta(dx, el), -MAX_LANE, MAX_LANE);
+        }
+      }
+
+      function onDragEnd(e) {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => onDragStart(e, canvas, false));
+      canvas.addEventListener('pointermove', (e) => onDragMove(e, canvas, false));
+      canvas.addEventListener('pointerup', onDragEnd);
+      canvas.addEventListener('pointercancel', onDragEnd);
+
+      elSlideTrack.addEventListener('pointerdown', (e) => onDragStart(e, elSlideTrack, true));
+      elSlideTrack.addEventListener('pointermove', (e) => onDragMove(e, elSlideTrack, true));
+      elSlideTrack.addEventListener('pointerup', onDragEnd);
+      elSlideTrack.addEventListener('pointercancel', onDragEnd);
+
+      const keys = { left: false, right: false };
+      window.addEventListener('keydown', (e) => {
+        unlockAudio();
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a' || k === 'q') {
+          keys.left = true;
+          if (state.phase === 'start') startRun();
+        } else if (k === 'arrowright' || k === 'd') {
+          keys.right = true;
+          if (state.phase === 'start') startRun();
+        } else if (k === 'r') {
+          resetRun(false);
+        } else if (k === '1') {
+          buyPowerUpgrade();
+        } else if (k === '2') {
+          buyArmyUpgrade();
+        } else if (k === ' ' || k === 'enter') {
+          if (state.phase === 'start') startRun();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a' || k === 'q') keys.left = false;
+        if (k === 'arrowright' || k === 'd') keys.right = false;
+      });
+
+      // Buttons
+      elStartBtn.addEventListener('click', startRun);
+      elRestart.addEventListener('click', () => { unlockAudio(); resetRun(false); });
+      elWinReplay.addEventListener('click', () => { unlockAudio(); resetRun(false); });
+      elLoseRetry.addEventListener('click', () => { unlockAudio(); resetRun(false); });
+      elLoseReset.addEventListener('click', () => { unlockAudio(); resetRun(true); });
+
+      elSound.addEventListener('click', () => {
+        soundOn = !soundOn;
+        if (soundOn) unlockAudio();
+        elSound.textContent = soundOn ? 'Son ON' : 'Son OFF';
+      });
+
+      function buyPowerUpgrade() {
+        unlockAudio();
+        const cost = getPowerCost();
+        if (meta.coins < cost) return;
+        meta.coins -= cost;
+        meta.powerLvl += 1;
+        state.weaponLevel += 1;
+        sfxUpgrade();
+        const p = project(state.laneX, 1);
+        spawnFloat(`PUISSANCE NIV. ${meta.powerLvl} !`, p.x, p.y - 80, '#fde047', 20);
+        updateHUD();
+      }
+
+      function buyArmyUpgrade() {
+        unlockAudio();
+        const cost = getArmyCost();
+        if (meta.coins < cost) return;
+        meta.coins -= cost;
+        meta.armyLvl += 1;
+        state.troops = Math.min(999, state.troops + 6);
+        sfxUpgrade();
+        const p = project(state.laneX, 1);
+        spawnFloat('+6 SOLDATS !', p.x, p.y - 80, '#7dd3fc', 21);
+        updateHUD();
+      }
+
+      elBtnPower.addEventListener('click', buyPowerUpgrade);
+      elBtnArmy.addEventListener('click', buyArmyUpgrade);
+
+      // ============================================================
+      // VFX HELPERS
+      // ============================================================
+      function spawnFloat(text, x, y, color = '#ffffff', size = 20) {
+        state.floats.push({ text, x, y, color, size, life: 1.05, maxLife: 1.05, vy: -52 });
+      }
+
+      function spawnSparks(x, y, color, count = 6, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          if (state.particles.length > 140) break;
+          const a = Math.random() * Math.PI * 2;
+          const spd = speed * (0.4 + Math.random() * 0.8);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 45,
+            size: 2.5 + Math.random() * 3.5,
+            color,
+            life: 0.3 + Math.random() * 0.25,
+            maxLife: 0.55,
+            gravity: 340,
+          });
+        }
+      }
+
+      function addShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function triggerFlash(color, alpha = 0.28) {
+        state.screenFlashColor = color;
+        state.screenFlash = Math.max(state.screenFlash, alpha);
+      }
+
+      // ============================================================
+      // GAMEPLAY HELPERS
+      // ============================================================
+      function isGatePositive(g) {
+        if (g.type === 'mul' || g.type === 'rate') return true;
+        if (g.type === 'div') return false;
+        return g.value >= 0;
+      }
+
+      function getGateLabel(g) {
+        if (g.type === 'mul') return { main: `×${g.value}`, sub: g.value < 3 ? 'TIRER: ×3' : 'MAX' };
+        if (g.type === 'div') return { main: `÷${g.value}`, sub: 'TIRER: +' };
+        if (g.type === 'rate') return { main: `+${g.value}%`, sub: 'CADENCE' };
+        const sign = g.value >= 0 ? '+' : '';
+        return { main: `${sign}${g.value}`, sub: 'TROUPES' };
+      }
+
+      function damageGate(g, dmg) {
+        g.hitFlash = 0.08;
+        g.bounce = 1;
+        g.charge += dmg;
+
+        const p = project((g.laneMin + g.laneMax) * 0.5, Math.min(1, distToZ(g.d, state.distance)));
+        spawnSparks(p.x, p.y - 25 * p.scale, isGatePositive(g) ? '#7dd3fc' : '#fca5a5', 3, 120);
+
+        if (g.type === 'add') {
+          if (g.value < 0) {
+            while (g.charge >= 14 && g.value < 0) {
+              g.charge -= 14;
+              g.value += 5;
+              if (g.value >= 0) {
+                g.value = 5;
+                g.charge = 0;
+                spawnFloat('CONVERTI !', p.x, p.y - 68 * p.scale, '#7dd3fc', 18);
+                sfxGateGood();
+              }
+            }
+          } else {
+            const maxAdd = 60;
+            if (g.value >= maxAdd) {
+              g.charge = 0;
+            } else {
+              let needed = Math.max(36, g.value * 2.2);
+              while (g.charge >= needed && g.value < maxAdd) {
+                g.charge -= needed;
+                g.value = Math.min(maxAdd, g.value + 5);
+                needed = Math.max(36, g.value * 2.2);
+              }
+            }
+          }
+        } else if (g.type === 'div') {
+          if (g.charge >= g.chargeMax) {
+            g.type = 'add';
+            g.value = 10;
+            g.charge = 0;
+            g.chargeMax = 65;
+            spawnFloat('PORTAIL +10 !', p.x, p.y - 70 * p.scale, '#38bdf8', 21);
+            sfxGateGood();
+          }
+        } else if (g.type === 'mul') {
+          if (g.value < 3 && g.charge >= g.chargeMax) {
+            g.value = 3;
+            g.charge = g.chargeMax;
+            spawnFloat('×3 DÉBLOQUÉ !', p.x, p.y - 72 * p.scale, '#fde047', 23);
+            sfxWeaponUp();
+          }
+        } else if (g.type === 'rate') {
+          if (g.charge >= 65 && g.value < 90) {
+            g.charge -= 65;
+            g.value = Math.min(90, g.value + 5);
+          }
+        }
+      }
+
+      function applyGate(g) {
+        g.used = true;
+        // Disable twin gate of same row
+        for (const other of state.gates) {
+          if (other.rowId === g.rowId) other.used = true;
+        }
+        const p = project(state.laneX, 1);
+        const before = state.troops;
+        let text = '';
+        let color = '#38bdf8';
+
+        if (g.type === 'add') {
+          state.troops = clamp(Math.round(state.troops + g.value), 0, 999);
+          text = g.value >= 0 ? `+${g.value} SOLDATS` : `${g.value} SOLDATS`;
+          color = g.value >= 0 ? '#38bdf8' : '#f43f5e';
+        } else if (g.type === 'mul') {
+          state.troops = clamp(Math.round(state.troops * g.value), 0, 999);
+          text = `×${g.value} ! (+${state.troops - before})`;
+          color = '#fde047';
+        } else if (g.type === 'div') {
+          state.troops = Math.max(0, Math.floor(state.troops / g.value));
+          text = `÷${g.value} !`;
+          color = '#f43f5e';
+        } else if (g.type === 'rate') {
+          state.fireRateBonus += g.value / 100;
+          text = `CADENCE +${g.value}%`;
+          color = '#fbbf24';
+        }
+
+        if (isGatePositive(g)) {
+          sfxGateGood();
+          triggerFlash('#38bdf8', 0.24);
+          spawnSparks(p.x, p.y - 40, color, 14, 190);
+        } else {
+          sfxGateBad();
+          triggerFlash('#f43f5e', 0.30);
+          addShake(7, 0.22);
+          spawnSparks(p.x, p.y - 40, '#f43f5e', 14, 190);
+        }
+        spawnFloat(text, p.x, p.y - 95, color, 26);
+
+        if (state.troops <= 0) {
+          triggerDefeat();
+        }
+      }
+
+      function explodeBarrel(b) {
+        if (b.dead) return;
+        b.dead = true;
+        sfxExplosion();
+        addShake(11, 0.32);
+        triggerFlash('#fb923c', 0.22);
+
+        const z = clamp(distToZ(b.d, state.distance), 0.05, 1.05);
+        const p = project(b.laneX, z);
+        state.shockwaves.push({ x: p.x, y: p.y - 18 * p.scale, r: 10, maxR: 120 * p.scale + 45, life: 0.36, maxLife: 0.36, color: '#fb923c' });
+        spawnSparks(p.x, p.y - 20 * p.scale, '#fb923c', 22, 260);
+        spawnSparks(p.x, p.y - 20 * p.scale, '#fef08a', 12, 200);
+        spawnFloat('BOOM !', p.x, p.y - 68 * p.scale, '#fde047', 26);
+
+        // Massive AoE damage to nearby enemies, crates, barrels
+        const aoeDist = 48;
+        const aoeLane = 0.72;
+        for (const en of state.enemies) {
+          if (en.dead) continue;
+          if (Math.abs(en.d - b.d) < aoeDist && Math.abs(en.laneX - b.laneX) < aoeLane) {
+            en.hp -= 240;
+            en.hitFlash = 0.14;
+            if (en.hp <= 0) killEnemy(en);
+          }
+        }
+        for (const cr of state.crates) {
+          if (cr.dead) continue;
+          if (Math.abs(cr.d - b.d) < 42 && Math.abs(cr.laneX - b.laneX) < 0.75) {
+            cr.hp -= 180;
+            cr.hitFlash = 0.12;
+            if (cr.hp <= 0) destroyCrate(cr);
+          }
+        }
+        for (const other of state.barrels) {
+          if (other.dead || other === b) continue;
+          if (Math.abs(other.d - b.d) < 38 && Math.abs(other.laneX - b.laneX) < 0.65) {
+            other.hp = 0;
+            explodeBarrel(other);
+          }
+        }
+      }
+
+      function destroyCrate(cr) {
+        if (cr.dead) return;
+        cr.dead = true;
+        const z = clamp(distToZ(cr.d, state.distance), 0.05, 1.05);
+        const p = project(cr.laneX, z);
+        if (cr.kind === 'weapon') {
+          state.weaponLevel += cr.weaponBoost;
+          state.fireRateBonus += cr.rateBoost;
+          sfxWeaponUp();
+          triggerFlash('#fbbf24', 0.25);
+          spawnSparks(p.x, p.y - 25 * p.scale, '#fde047', 18, 220);
+          spawnFloat(`${cr.label} !`, p.x, p.y - 78 * p.scale, '#fde047', 23);
+        } else {
+          sfxExplosion();
+          meta.coins += cr.rewardCoins;
+          state.runCoinsEarned += cr.rewardCoins;
+          state.troops = clamp(state.troops + cr.rewardTroops, 0, 999);
+          spawnSparks(p.x, p.y - 20 * p.scale, '#d97706', 14, 180);
+          spawnFloat(`+$${cr.rewardCoins} · +${cr.rewardTroops}`, p.x, p.y - 68 * p.scale, '#fde68a', 19);
+          updateHUD();
+        }
+      }
+
+      function killEnemy(en) {
+        if (en.dead) return;
+        en.dead = true;
+        meta.coins += en.reward;
+        state.runCoinsEarned += en.reward;
+        const z = clamp(distToZ(en.d, state.distance), 0.05, 1.05);
+        const p = project(en.laneX, z);
+        spawnSparks(p.x, p.y - 18 * p.scale, '#f43f5e', en.isMech ? 14 : 7, 170);
+        if (en.isMech) {
+          sfxExplosion();
+          spawnFloat(`+$${en.reward}`, p.x, p.y - 54 * p.scale, '#fde047', 18);
+        }
+        updateHUD();
+      }
+
+      function triggerVictory() {
+        if (state.phase === 'victory') return;
+        state.phase = 'victory';
+        sfxExplosion();
+        setTimeout(sfxVictory, 200);
+        addShake(14, 0.55);
+        triggerFlash('#fde047', 0.38);
+
+        meta.coins += 500;
+        meta.gems += 25;
+        state.runCoinsEarned += 500;
+        updateHUD();
+
+        const bp = project(state.boss ? state.boss.laneX : 0, 0.28);
+        for (let i = 0; i < 4; i++) {
+          spawnSparks(bp.x + (Math.random() - 0.5) * 90, bp.y - 45 + (Math.random() - 0.5) * 60, i % 2 === 0 ? '#fde047' : '#fb923c', 18, 280);
+        }
+        state.shockwaves.push({ x: bp.x, y: bp.y - 40, r: 16, maxR: 220, life: 0.55, maxLife: 0.55, color: '#fde047' });
+
+        document.getElementById('win-troops').textContent = `×${state.troops}`;
+        document.getElementById('win-weapon').textContent = `NIV. ${state.weaponLevel}`;
+        document.getElementById('win-coins').textContent = `$${state.runCoinsEarned}`;
+        document.getElementById('win-time').textContent = `${Math.round(state.runTime)} s`;
+        setTimeout(() => {
+          if (state.phase === 'victory') elOverlayVictory.classList.remove('hidden');
+        }, 550);
+      }
+
+      function triggerDefeat() {
+        if (state.phase === 'defeat' || state.phase === 'victory') return;
+        state.phase = 'defeat';
+        state.troops = 0;
+        sfxDefeat();
+        addShake(12, 0.4);
+        triggerFlash('#f43f5e', 0.4);
+        document.getElementById('lose-dist').textContent = `${Math.min(100, Math.round((state.distance / LEVEL_LENGTH) * 100))} %`;
+        document.getElementById('lose-coins').textContent = `$${state.runCoinsEarned}`;
+        elOverlayDefeat.classList.remove('hidden');
+      }
+
+      // ============================================================
+      // SHOOTING
+      // ============================================================
+      function fireVolley() {
+        const wInfo = getWeaponInfo();
+        const effectiveTroops = Math.pow(Math.max(1, state.troops), 0.72);
+        const dmgPerBullet = (effectiveTroops * (1 + (state.weaponLevel - 1) * 0.22) * (1 + (meta.powerLvl - 1) * 0.25)) / wInfo.streams;
+        const streamCount = wInfo.streams;
+        const spreadW = Math.min(0.42, 0.08 + Math.sqrt(Math.max(1, state.troops)) * 0.036);
+
+        for (let i = 0; i < streamCount; i++) {
+          if (state.bullets.length >= 82) break;
+          const frac = streamCount === 1 ? 0 : (i / (streamCount - 1)) * 2 - 1;
+          const offset = frac * spreadW + (Math.random() - 0.5) * 0.05;
+          const bx = clamp(state.laneX + offset, -0.92, 0.92);
+          state.bullets.push({
+            laneX: bx,
+            d: state.distance + 4,
+            speed: 255,
+            dmg: dmgPerBullet,
+            color: wInfo.bulletColor,
+            size: wInfo.name === 'PLASMA' ? 5.2 : 3.8,
+            isPlasma: wInfo.name === 'PLASMA',
+          });
+        }
+        state.muzzleFlash = 0.06;
+        sfxShot();
+      }
+
+      // ============================================================
+      // UPDATE LOOP
+      // ============================================================
+      function update(dt) {
+        state.waveTick += dt;
+
+        // Parallax clouds move in all phases
+        for (const c of state.clouds) {
+          c.x += c.speed * dt;
+          if (c.x - c.w > LOGICAL_W) c.x = -c.w;
+        }
+
+        // Decay screen effects
+        if (state.muzzleFlash > 0) state.muzzleFlash = Math.max(0, state.muzzleFlash - dt);
+        if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+        if (state.screenFlash > 0) state.screenFlash = Math.max(0, state.screenFlash - dt * 1.4);
+
+        // Update particles, floats, shockwaves
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life -= dt;
+          if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+          pt.vy += pt.gravity * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+        }
+        for (let i = state.floats.length - 1; i >= 0; i--) {
+          const fl = state.floats[i];
+          fl.life -= dt;
+          if (fl.life <= 0) { state.floats.splice(i, 1); continue; }
+          fl.y += fl.vy * dt;
+          fl.vy *= 0.94;
+        }
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.life -= dt;
+          if (sw.life <= 0) { state.shockwaves.splice(i, 1); continue; }
+          const t = 1 - sw.life / sw.maxLife;
+          sw.r = sw.maxR * (0.15 + 0.85 * Math.pow(t, 0.55));
+        }
+
+        if (state.phase !== 'playing' && state.phase !== 'boss') {
+          return;
+        }
+
+        state.runTime += dt;
+
+        // Keyboard steering
+        if (keys.left) state.targetLaneX = clamp(state.targetLaneX - 1.75 * dt, -MAX_LANE, MAX_LANE);
+        if (keys.right) state.targetLaneX = clamp(state.targetLaneX + 1.75 * dt, -MAX_LANE, MAX_LANE);
+
+        // Smooth lateral follow
+        state.laneX += (state.targetLaneX - state.laneX) * Math.min(1, dt * 18);
+        updateSlideThumb();
+
+        // Advance along the bridge until boss phase
+        if (state.phase === 'playing') {
+          state.distance = Math.min(LEVEL_LENGTH, state.distance + state.scrollSpeed * dt);
+          // Scroll tropical islands gently
+          for (const isl of state.islands) {
+            isl.z += dt * 0.085;
+            if (isl.z > 1.15) {
+              isl.z = 0.02;
+              isl.side = -isl.side;
+            }
+          }
+          // Check boss trigger
+          if (state.boss && !state.boss.active && state.boss.d - state.distance <= 155) {
+            state.phase = 'boss';
+            state.boss.active = true;
+            if (!state.bossWarned) {
+              state.bossWarned = true;
+              sfxBossAlert();
+              addShake(6, 0.25);
+              spawnFloat('⚠ MECH TITAN !', LOGICAL_W * 0.5, 290, '#fb7185', 28);
+            }
+          }
+        }
+
+        // Auto-fire
+        const shotsPerSec = Math.min(10.5, 4.2 * (1 + state.fireRateBonus) * (1 + (meta.powerLvl - 1) * 0.09));
+        state.fireCooldown -= dt;
+        if (state.fireCooldown <= 0 && state.troops > 0) {
+          state.fireCooldown = 1 / shotsPerSec;
+          fireVolley();
+        }
+
+        // Decay hit flashes
+        for (const g of state.gates) {
+          if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
+          if (g.bounce > 0) g.bounce = Math.max(0, g.bounce - dt * 6);
+        }
+        for (const cr of state.crates) if (cr.hitFlash > 0) cr.hitFlash = Math.max(0, cr.hitFlash - dt);
+        for (const b of state.barrels) if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+        for (const en of state.enemies) if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+        if (state.boss && state.boss.hitFlash > 0) state.boss.hitFlash = Math.max(0, state.boss.hitFlash - dt);
+
+        // Update Bullets & Collisions
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const bl = state.bullets[i];
+          const prevD = bl.d;
+          bl.d += bl.speed * dt;
+          if (bl.d - state.distance > VIEW_DIST + 20) {
+            state.bullets.splice(i, 1);
+            continue;
+          }
+
+          let hit = false;
+
+          // 1. Enemies
+          for (const en of state.enemies) {
+            if (en.dead) continue;
+            if (bl.d >= en.d - 6 && prevD <= en.d + 10 && Math.abs(bl.laneX - en.laneX) < (en.isMech ? 0.19 : 0.12)) {
+              en.hp -= bl.dmg;
+              en.hitFlash = 0.08;
+              sfxHit();
+              const p = project(en.laneX, clamp(distToZ(en.d, state.distance), 0.05, 1));
+              spawnSparks(p.x, p.y - 18 * p.scale, '#fde047', 2, 110);
+              if (en.hp <= 0) killEnemy(en);
+              hit = true;
+              break;
+            }
+          }
+          if (hit) { state.bullets.splice(i, 1); continue; }
+
+          // 2. TNT Barrels
+          for (const br of state.barrels) {
+            if (br.dead) continue;
+            if (bl.d >= br.d - 7 && prevD <= br.d + 9 && Math.abs(bl.laneX - br.laneX) < 0.17) {
+              br.hp -= bl.dmg;
+              br.hitFlash = 0.08;
+              sfxHit();
+              if (br.hp <= 0) explodeBarrel(br);
+              hit = true;
+              break;
+            }
+          }
+          if (hit) { state.bullets.splice(i, 1); continue; }
+
+          // 3. Crates
+          for (const cr of state.crates) {
+            if (cr.dead) continue;
+            if (bl.d >= cr.d - 8 && prevD <= cr.d + 10 && Math.abs(bl.laneX - cr.laneX) < cr.halfW + 0.04) {
+              cr.hp -= bl.dmg;
+              cr.hitFlash = 0.08;
+              sfxHit();
+              const p = project(cr.laneX, clamp(distToZ(cr.d, state.distance), 0.05, 1));
+              spawnSparks(p.x, p.y - 20 * p.scale, cr.kind === 'weapon' ? '#fde047' : '#f59e0b', 3, 120);
+              if (cr.hp <= 0) destroyCrate(cr);
+              hit = true;
+              break;
+            }
+          }
+          if (hit) { state.bullets.splice(i, 1); continue; }
+
+          // 4. Gates (shootable!)
+          for (const g of state.gates) {
+            if (g.used) continue;
+            if (g.d - state.distance > VIEW_DIST) continue;
+            if (bl.d >= g.d - 4 && prevD <= g.d + 6 && bl.laneX >= g.laneMin && bl.laneX <= g.laneMax) {
+              damageGate(g, bl.dmg);
+              hit = true;
+              break;
+            }
+          }
+          if (hit) { state.bullets.splice(i, 1); continue; }
+
+          // 5. Boss
+          if (state.boss && state.boss.active && !state.boss.dead) {
+            const bossZ = distToZ(state.boss.d, state.distance);
+            if (bl.d >= state.boss.d - 16 && Math.abs(bl.laneX - state.boss.laneX) < 0.34 && bossZ > 0.04) {
+              state.boss.hp -= bl.dmg;
+              state.boss.hitFlash = 0.07;
+              sfxHit();
+              const p = project(bl.laneX, clamp(bossZ, 0.1, 1));
+              spawnSparks(p.x, p.y - 48 * p.scale, '#fde047', 2, 130);
+              if (state.boss.hp <= 0) {
+                state.boss.hp = 0;
+                state.boss.dead = true;
+                triggerVictory();
+              }
+              state.bullets.splice(i, 1);
+              continue;
+            }
+          }
+        }
+
+        // Update Gates crossing player
+        for (const g of state.gates) {
+          if (g.used) continue;
+          if (g.d <= state.distance + 4) {
+            // Check which gate the squad is centered in (fallback to closer one if right on line)
+            if (state.laneX >= g.laneMin - 0.04 && state.laneX <= g.laneMax + 0.04) {
+              applyGate(g);
+            } else if (g.d <= state.distance - 2) {
+              const twin = state.gates.find((o) => o.rowId === g.rowId && o !== g);
+              if (twin && !twin.used) {
+                const dg = Math.abs(state.laneX - (g.laneMin + g.laneMax) * 0.5);
+                const dt2 = Math.abs(state.laneX - (twin.laneMin + twin.laneMax) * 0.5);
+                applyGate(dg <= dt2 ? g : twin);
+              }
+            }
+          }
+        }
+
+        // Update Crates collision with squad
+        for (const cr of state.crates) {
+          if (cr.dead) continue;
+          if (cr.d <= state.distance + 6 && cr.d >= state.distance - 8) {
+            if (Math.abs(state.laneX - cr.laneX) < cr.halfW + 0.14) {
+              if (cr.kind === 'weapon') {
+                // Crashing into a weapon crate still breaks it cleanly? Give a slight penalty only for wood crates.
+                cr.dead = true;
+                spawnFloat('RATÉ !', project(cr.laneX, 1).x, SQUAD_Y - 60, '#94a3b8', 18);
+              } else {
+                cr.dead = true;
+                const loss = Math.max(2, Math.min(8, Math.ceil(cr.hp / 45)));
+                state.troops = Math.max(0, state.troops - loss);
+                sfxGateBad();
+                addShake(7, 0.2);
+                triggerFlash('#f43f5e', 0.24);
+                spawnFloat(`-${loss} TROUPES`, project(cr.laneX, 1).x, SQUAD_Y - 75, '#f43f5e', 21);
+                if (state.troops <= 0) triggerDefeat();
+              }
+            }
+          }
+        }
+
+        // Update Barrels collision with squad
+        for (const br of state.barrels) {
+          if (br.dead) continue;
+          if (br.d <= state.distance + 6 && br.d >= state.distance - 6) {
+            if (Math.abs(state.laneX - br.laneX) < 0.26) {
+              explodeBarrel(br);
+              const loss = Math.max(2, Math.min(6, Math.ceil(state.troops * 0.08)));
+              state.troops = Math.max(0, state.troops - loss);
+              spawnFloat(`-${loss} TROUPES`, project(br.laneX, 1).x, SQUAD_Y - 82, '#fb7185', 21);
+              if (state.troops <= 0) triggerDefeat();
+            }
+          }
+        }
+
+        // Update Enemies moving toward squad
+        for (const en of state.enemies) {
+          if (en.dead) continue;
+          if (en.d - state.distance < VIEW_DIST) {
+            en.d -= en.speed * dt;
+            // Subtle weave toward player when close
+            if (en.d - state.distance < 95) {
+              en.laneX += (state.laneX - en.laneX) * dt * 0.45;
+            }
+          }
+          if (en.d <= state.distance + 5) {
+            en.dead = true;
+            state.troops = Math.max(0, state.troops - en.damage);
+            sfxGateBad();
+            addShake(4, 0.14);
+            triggerFlash('#f43f5e', 0.16);
+            const p = project(en.laneX, 1);
+            spawnFloat(`-${en.damage}`, p.x, p.y - 45, '#fb7185', 18);
+            if (state.troops <= 0) triggerDefeat();
+          }
+        }
+
+        // Update Boss & Telegraphed Barrage Hazards
+        if (state.phase === 'boss' && state.boss && !state.boss.dead) {
+          const boss = state.boss;
+          boss.walkPhase += dt * 3.8;
+          // Boss glides toward target zPos = 0.28
+          const targetBossD = state.distance + VIEW_DIST * (1 - 0.28);
+          if (boss.d > targetBossD) {
+            boss.d = Math.max(targetBossD, boss.d - 22 * dt);
+          }
+          boss.laneX = Math.sin(state.runTime * 0.65) * 0.42;
+
+          // Telegraphed barrage attack
+          boss.attackTimer -= dt;
+          if (boss.attackTimer <= 0) {
+            boss.attackTimer = 3.1;
+            const lanes = [-0.62, 0, 0.62];
+            // Always attack 1 or 2 lanes, leaving at least 1 safe lane!
+            const safeIdx = Math.floor(Math.random() * 3);
+            const attackCount = Math.random() < 0.55 ? 2 : 1;
+            let picked = 0;
+            for (let i = 0; i < 3 && picked < attackCount; i++) {
+              const idx = (safeIdx + 1 + i) % 3;
+              if (idx === safeIdx) continue;
+              state.hazards.push({
+                laneX: lanes[idx],
+                halfW: 0.27,
+                timer: 1.2,
+                maxTimer: 1.2,
+                fired: false,
+              });
+              picked++;
+            }
+          }
+
+          // Boss spawns red soldier reinforcements every 5.5s
+          boss.reinforceTimer -= dt;
+          if (boss.reinforceTimer <= 0) {
+            boss.reinforceTimer = 5.5;
+            for (let i = 0; i < 4; i++) {
+              const lx = -0.66 + i * 0.44;
+              state.enemies.push({
+                d: boss.d - 16,
+                laneX: lx,
+                baseLane: lx,
+                hp: 45,
+                maxHp: 45,
+                isMech: false,
+                speed: 14.5,
+                damage: 3,
+                reward: 20,
+                hitFlash: 0,
+                dead: false,
+                phase: i * 1.1,
+              });
+            }
+          }
+        }
+
+        // Update Hazards
+        for (let i = state.hazards.length - 1; i >= 0; i--) {
+          const hz = state.hazards[i];
+          hz.timer -= dt;
+          if (hz.timer <= 0) {
+            const p = project(hz.laneX, 1);
+            sfxExplosion();
+            addShake(8, 0.22);
+            state.shockwaves.push({ x: p.x, y: p.y - 12, r: 10, maxR: 92, life: 0.34, maxLife: 0.34, color: '#f43f5e' });
+            spawnSparks(p.x, p.y - 12, '#f43f5e', 16, 220);
+
+            if (Math.abs(state.laneX - hz.laneX) < hz.halfW + 0.16) {
+              const loss = Math.max(5, Math.min(18, Math.ceil(state.troops * 0.16)));
+              state.troops = Math.max(0, state.troops - loss);
+              triggerFlash('#f43f5e', 0.35);
+              spawnFloat(`BARRAGE -${loss} !`, p.x, p.y - 88, '#fb7185', 22);
+              if (state.troops <= 0) triggerDefeat();
+            }
+            state.hazards.splice(i, 1);
+          }
+        }
+      }
+
+      // ============================================================
+      // RENDERING
+      // ============================================================
+      function drawSkyAndOcean() {
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 6);
+        sky.addColorStop(0, '#3b82d6');
+        sky.addColorStop(0.65, '#72c5f0');
+        sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, LOGICAL_W, HORIZON_Y + 6);
+
+        // Soft clouds
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (const c of state.clouds) {
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.42, 0, 0, Math.PI * 2);
+          ctx.ellipse(c.x + c.w * 0.26, c.y + 5, c.w * 0.3, c.h * 0.38, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Distant horizon island mountains
+        ctx.fillStyle = 'rgba(79, 148, 152, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(0, HORIZON_Y + 2);
+        ctx.quadraticCurveTo(55, HORIZON_Y - 36, 130, HORIZON_Y - 10);
+        ctx.quadraticCurveTo(185, HORIZON_Y - 26, 255, HORIZON_Y + 2);
+        ctx.lineTo(295, HORIZON_Y + 2);
+        ctx.quadraticCurveTo(370, HORIZON_Y - 28, 435, HORIZON_Y - 8);
+        ctx.quadraticCurveTo(495, HORIZON_Y - 38, 540, HORIZON_Y - 12);
+        ctx.lineTo(540, HORIZON_Y + 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Turquoise ocean
+        const sea = ctx.createLinearGradient(0, HORIZON_Y, 0, LOGICAL_H);
+        sea.addColorStop(0, '#38b2ac');
+        sea.addColorStop(0.28, '#1e88b5');
+        sea.addColorStop(1, '#0f5682');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, HORIZON_Y, LOGICAL_W, LOGICAL_H - HORIZON_Y);
+
+        // Animated water shimmer lines
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.26)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 12; i++) {
+          const z = ((i / 12) + (state.waveTick * 0.04)) % 1;
+          const p = project(0, z);
+          const waveY = p.y;
+          ctx.beginPath();
+          ctx.moveTo(10, waveY);
+          ctx.lineTo(p.x - p.halfW - 35, waveY);
+          ctx.moveTo(p.x + p.halfW + 35, waveY);
+          ctx.lineTo(LOGICAL_W - 10, waveY);
+          ctx.stroke();
+        }
+
+        // Parallax tropical islands on the sides
+        for (const isl of state.islands) {
+          const p = project(0, isl.z);
+          const s = p.scale * isl.size;
+          const ix = isl.side < 0 ? Math.max(-10, p.x - p.halfW - 70 * s) : Math.min(LOGICAL_W + 10, p.x + p.halfW + 70 * s);
+          // Sand beach
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.ellipse(ix, p.y, 58 * s, 16 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Green turf
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.ellipse(ix, p.y - 5 * s, 44 * s, 12 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Palm canopy blobs
+          ctx.fillStyle = '#15803d';
+          for (let t = 0; t < isl.trees; t++) {
+            const tx = ix + (t - (isl.trees - 1) * 0.5) * 18 * s;
+            const ty = p.y - (14 + (t % 2) * 5) * s;
+            ctx.beginPath();
+            ctx.arc(tx, ty, 11 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawBridge() {
+        const tl = project(-1.08, 0.01);
+        const tr = project(1.08, 0.01);
+        const bl = project(-1.08, 1.25);
+        const br = project(1.08, 1.25);
+
+        // Bridge outer concrete structure / shadow
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(tl.x - 10, tl.y);
+        ctx.lineTo(tr.x + 10, tr.y);
+        ctx.lineTo(br.x + 28, br.y);
+        ctx.lineTo(bl.x - 28, bl.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sidewalks
+        const rlT = project(-1.0, 0.01);
+        const rrT = project(1.0, 0.01);
+        const rlB = project(-1.0, 1.25);
+        const rrB = project(1.0, 1.25);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(tl.x, tl.y);
+        ctx.lineTo(rlT.x, rlT.y);
+        ctx.lineTo(rlB.x, rlB.y);
+        ctx.lineTo(bl.x, bl.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(rrT.x, rrT.y);
+        ctx.lineTo(tr.x, tr.y);
+        ctx.lineTo(br.x, br.y);
+        ctx.lineTo(rrB.x, rrB.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Road asphalt
+        const road = ctx.createLinearGradient(0, HORIZON_Y, 0, LOGICAL_H);
+        road.addColorStop(0, '#64748b');
+        road.addColorStop(0.5, '#4b5563');
+        road.addColorStop(1, '#374151');
+        ctx.fillStyle = road;
+        ctx.beginPath();
+        ctx.moveTo(rlT.x, rlT.y);
+        ctx.lineTo(rrT.x, rrT.y);
+        ctx.lineTo(rrB.x, rrB.y);
+        ctx.lineTo(rlB.x, rlB.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Edge white road lines
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+        ctx.lineWidth = 3;
+        for (const edge of [-0.94, 0.94]) {
+          const p0 = project(edge, 0.01);
+          const p1 = project(edge, 1.25);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+
+        // Scrolling dashed lane dividers (3 lanes -> 2 divider lines)
+        const dashOffset = (state.distance * 0.04) % 1;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (let i = 0; i < 10; i++) {
+          const zStart = (i + dashOffset) / 10;
+          const zEnd = zStart + 0.045;
+          if (zStart > 1.22) continue;
+          for (const lx of [-0.33, 0.33]) {
+            const p0 = project(lx, zStart);
+            const p1 = project(lx, Math.min(1.25, zEnd));
+            const w0 = 2.5 * p0.scale;
+            const w1 = 2.5 * p1.scale;
+            ctx.beginPath();
+            ctx.moveTo(p0.x - w0, p0.y);
+            ctx.lineTo(p0.x + w0, p0.y);
+            ctx.lineTo(p1.x + w1, p1.y);
+            ctx.lineTo(p1.x - w1, p1.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Guardrails & Streetlights
+        const lampOffset = (state.distance * 0.024) % 1;
+        for (const side of [-1, 1]) {
+          const r0 = project(side * 1.07, 0.01);
+          const r1 = project(side * 1.07, 1.25);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(r0.x, r0.y - 6);
+          ctx.lineTo(r1.x, r1.y - 24);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(r0.x, r0.y - 3);
+          ctx.lineTo(r1.x, r1.y - 12);
+          ctx.stroke();
+
+          // Repeating lamps
+          for (let i = 0; i < 5; i++) {
+            const z = (i + lampOffset) / 5;
+            if (z < 0.04 || z > 1.15) continue;
+            const p = project(side * 1.08, z);
+            const poleH = 88 * p.scale;
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = Math.max(1.5, 4.5 * p.scale);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x, p.y - poleH);
+            ctx.lineTo(p.x - side * 20 * p.scale, p.y - poleH - 3 * p.scale);
+            ctx.stroke();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.ellipse(p.x - side * 21 * p.scale, p.y - poleH - 1 * p.scale, 6 * p.scale, 2.5 * p.scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawHazards() {
+        for (const hz of state.hazards) {
+          const progress = 1 - hz.timer / hz.maxTimer;
+          const pulse = 0.5 + 0.5 * Math.sin(progress * 28);
+          const pTL = project(hz.laneX - hz.halfW, 0.28);
+          const pTR = project(hz.laneX + hz.halfW, 0.28);
+          const pBL = project(hz.laneX - hz.halfW, 1.12);
+          const pBR = project(hz.laneX + hz.halfW, 1.12);
+
+          ctx.save();
+          ctx.fillStyle = `rgba(244, 63, 94, ${0.18 + pulse * 0.28})`;
+          ctx.beginPath();
+          ctx.moveTo(pTL.x, pTL.y);
+          ctx.lineTo(pTR.x, pTR.y);
+          ctx.lineTo(pBR.x, pBR.y);
+          ctx.lineTo(pBL.x, pBL.y);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(254, 205, 211, ${0.6 + pulse * 0.4})`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // Warning exclamation near squad
+          const pw = project(hz.laneX, 0.86);
+          ctx.fillStyle = '#ffe4e6';
+          ctx.font = '900 22px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠', pw.x, pw.y - 12);
+          ctx.restore();
+        }
+      }
+
+      function drawGate(g) {
+        const z = distToZ(g.d, state.distance);
+        if (z < 0.03 || z > 1.08 || g.used) return;
+        const pL = project(g.laneMin, z);
+        const pR = project(g.laneMax, z);
+        const w = pR.x - pL.x;
+        const h = Math.max(18, 92 * pL.scale);
+        const yTop = pL.y - h - g.bounce * 5;
+        const pos = isGatePositive(g);
+        const labels = getGateLabel(g);
+
+        ctx.save();
+        // Translucent energy panel
+        const grad = ctx.createLinearGradient(pL.x, yTop, pL.x, pL.y);
+        if (pos) {
+          grad.addColorStop(0, g.hitFlash > 0 ? 'rgba(224,242,254,0.92)' : 'rgba(56,189,248,0.68)');
+          grad.addColorStop(1, 'rgba(37,99,235,0.82)');
+        } else {
+          grad.addColorStop(0, g.hitFlash > 0 ? 'rgba(255,228,230,0.92)' : 'rgba(244,63,94,0.72)');
+          grad.addColorStop(1, 'rgba(185,28,28,0.85)');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(pL.x, yTop, w, h);
+
+        // Glowing border
+        ctx.strokeStyle = pos ? '#bae6fd' : '#fecdd3';
+        ctx.lineWidth = Math.max(1.5, 4 * pL.scale);
+        ctx.strokeRect(pL.x, yTop, w, h);
+
+        // Side posts
+        const postW = Math.max(3, 9 * pL.scale);
+        ctx.fillStyle = pos ? '#0284c7' : '#991b1b';
+        ctx.fillRect(pL.x - postW * 0.5, yTop - 3, postW, h + 6);
+        ctx.fillRect(pR.x - postW * 0.5, yTop - 3, postW, h + 6);
+
+        // Progress charge bar along bottom edge when player shoots it
+        const pct = g.type === 'mul'
+          ? (g.value >= 3 ? 1 : clamp(g.charge / g.chargeMax, 0, 1))
+          : g.type === 'div'
+            ? clamp(g.charge / g.chargeMax, 0, 1)
+            : (g.value < 0 ? clamp(g.charge / 14, 0, 1) : 0);
+        if (pct > 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(pL.x + 2, pL.y - Math.max(4, 7 * pL.scale), (w - 4) * pct, Math.max(3, 5 * pL.scale));
+        }
+
+        // Main label
+        const cx = (pL.x + pR.x) * 0.5;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = Math.max(2, 4 * pL.scale);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.max(11, Math.round(36 * pL.scale))}px system-ui, sans-serif`;
+        ctx.strokeText(labels.main, cx, yTop + h * 0.44);
+        ctx.fillText(labels.main, cx, yTop + h * 0.44);
+
+        // Sub label
+        ctx.font = `800 ${Math.max(7, Math.round(13 * pL.scale))}px system-ui, sans-serif`;
+        ctx.fillStyle = pos ? '#e0f2fe' : '#ffe4e6';
+        ctx.fillText(labels.sub, cx, yTop + h * 0.78);
+        ctx.restore();
+      }
+
+      function drawCrate(cr) {
+        const z = distToZ(cr.d, state.distance);
+        if (z < 0.03 || z > 1.08 || cr.dead) return;
+        const p = project(cr.laneX, z);
+        const s = p.scale;
+        const w = cr.halfW * 2 * p.halfW;
+        const h = w * 0.72;
+        const x = p.x - w * 0.5;
+        const y = p.y - h;
+
+        ctx.save();
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, w * 0.52, 8 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (cr.kind === 'weapon') {
+          // Glowing golden weapon pedestal crate
+          const glow = ctx.createRadialGradient(p.x, y - 16 * s, 4 * s, p.x, y - 16 * s, w * 0.85);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(p.x, y - 16 * s, w * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = cr.hitFlash > 0 ? '#fef9c3' : '#b45309';
+          ctx.fillRect(x, y + h * 0.35, w, h * 0.65);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = Math.max(1.5, 3 * s);
+          ctx.strokeRect(x, y + h * 0.35, w, h * 0.65);
+
+          // Floating weapon icon above crate
+          const bob = Math.sin(state.waveTick * 5 + cr.d) * 5 * s;
+          const ry = y + bob;
+          ctx.save();
+          ctx.translate(p.x, ry);
+          ctx.rotate(-0.22);
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(-w * 0.32, -4 * s, w * 0.64, 9 * s);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(-w * 0.14, -6 * s, w * 0.24, 10 * s);
+          ctx.fillStyle = '#374151';
+          ctx.fillRect(-w * 0.08, 3 * s, 6 * s, 10 * s);
+          ctx.restore();
+
+          // Weapon reward label
+          ctx.textAlign = 'center';
+          ctx.font = `900 ${Math.max(8, Math.round(13 * s))}px system-ui, sans-serif`;
+          ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+          ctx.lineWidth = 3;
+          ctx.strokeText(cr.label, p.x, ry - 26 * s);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText(cr.label, p.x, ry - 26 * s);
+
+          ctx.font = `800 ${Math.max(7, Math.round(10 * s))}px system-ui, sans-serif`;
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillText(cr.sublabel, p.x, ry - 12 * s);
+        } else {
+          // Wooden HP Crate
+          ctx.fillStyle = cr.hitFlash > 0 ? '#fef3c7' : '#b47438';
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = '#6c3e18';
+          ctx.lineWidth = Math.max(1.5, 3 * s);
+          ctx.strokeRect(x, y, w, h);
+
+          // Cross planks
+          ctx.beginPath();
+          ctx.moveTo(x, y); ctx.lineTo(x + w, y + h);
+          ctx.moveTo(x + w, y); ctx.lineTo(x, y + h);
+          ctx.stroke();
+
+          // Cracks as HP drops
+          const hpRatio = cr.hp / cr.maxHp;
+          if (hpRatio < 0.7) {
+            ctx.strokeStyle = '#2a1608';
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath();
+            ctx.moveTo(p.x - w * 0.2, y + h * 0.15);
+            ctx.lineTo(p.x, y + h * 0.5);
+            ctx.lineTo(p.x + w * 0.25, y + h * 0.45);
+            ctx.stroke();
+          }
+        }
+
+        // HP tag
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.max(8, Math.round(14 * s))}px ui-monospace, monospace`;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.lineWidth = 3;
+        const hpText = `HP:${Math.ceil(Math.max(0, cr.hp))}`;
+        const hpY = cr.kind === 'weapon' ? y + h * 0.68 : p.y - h * 0.5;
+        ctx.strokeText(hpText, p.x, hpY);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(hpText, p.x, hpY);
+        ctx.restore();
+      }
+
+      function drawBarrel(br) {
+        const z = distToZ(br.d, state.distance);
+        if (z < 0.03 || z > 1.08 || br.dead) return;
+        const p = project(br.laneX, z);
+        const s = p.scale;
+        const w = 34 * s;
+        const h = 44 * s;
+        const x = p.x - w * 0.5;
+        const y = p.y - h;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, w * 0.58, 7 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = br.hitFlash > 0 ? '#fecaca' : '#dc2626';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(x, y, w, h * 0.16);
+        ctx.fillRect(x, y + h * 0.84, w, h * 0.16);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(x, y + h * 0.36, w, h * 0.28);
+
+        ctx.fillStyle = '#7f1d1d';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.max(7, Math.round(12 * s))}px system-ui, sans-serif`;
+        ctx.fillText('TNT', p.x, y + h * 0.5);
+        ctx.restore();
+      }
+
+      function drawEnemy(en) {
+        const z = distToZ(en.d, state.distance);
+        if (z < 0.02 || z > 1.1 || en.dead) return;
+        const p = project(en.laneX, z);
+        const s = p.scale * (en.isMech ? 1.55 : 1.0);
+        const bob = Math.sin(state.waveTick * 9 + en.phase) * 3 * s;
+
+        ctx.save();
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 13 * s, 5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const flash = en.hitFlash > 0;
+        // Legs
+        ctx.fillStyle = flash ? '#fff' : '#7f1d1d';
+        ctx.fillRect(p.x - 7 * s, p.y - 12 * s + bob * 0.5, 5 * s, 12 * s);
+        ctx.fillRect(p.x + 2 * s, p.y - 12 * s - bob * 0.5, 5 * s, 12 * s);
+        // Torso
+        ctx.fillStyle = flash ? '#fff' : (en.isMech ? '#b91c1c' : '#dc2626');
+        ctx.beginPath();
+        ctx.roundRect(p.x - (en.isMech ? 12 : 9) * s, p.y - 30 * s + bob, (en.isMech ? 24 : 18) * s, 20 * s, 4 * s);
+        ctx.fill();
+        // Tactical vest / chest core
+        ctx.fillStyle = flash ? '#fff' : (en.isMech ? '#fde047' : '#1f2937');
+        ctx.fillRect(p.x - 5 * s, p.y - 25 * s + bob, 10 * s, 9 * s);
+        // Helmet / head
+        ctx.fillStyle = flash ? '#fff' : '#991b1b';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 35 * s + bob, (en.isMech ? 8 : 6.5) * s, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing visor
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(p.x - 4 * s, p.y - 36 * s + bob, 8 * s, 2.5 * s);
+
+        // Mini HP bar when damaged
+        if (en.hp < en.maxHp) {
+          const bw = 28 * s;
+          const pct = clamp(en.hp / en.maxHp, 0, 1);
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(p.x - bw * 0.5, p.y - 49 * s + bob, bw, 4 * s);
+          ctx.fillStyle = '#fb7185';
+          ctx.fillRect(p.x - bw * 0.5, p.y - 49 * s + bob, bw * pct, 4 * s);
+        }
+        ctx.restore();
+      }
+
+      function drawBoss() {
+        const b = state.boss;
+        if (!b || b.dead) return;
+        const z = distToZ(b.d, state.distance);
+        if (z < 0.01) return;
+        const p = project(b.laneX, clamp(z, 0.06, 0.4));
+        const s = p.scale * 2.45;
+        const bob = Math.sin(b.walkPhase) * 4 * s;
+        const flash = b.hitFlash > 0;
+
+        ctx.save();
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 4 * s, 32 * s, 10 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heavy legs
+        ctx.fillStyle = flash ? '#fff' : '#7f1d1d';
+        ctx.fillRect(p.x - 19 * s, p.y - 26 * s + bob * 0.4, 13 * s, 28 * s);
+        ctx.fillRect(p.x + 6 * s, p.y - 26 * s - bob * 0.4, 13 * s, 28 * s);
+
+        // Bulky shoulders / cannons
+        ctx.fillStyle = flash ? '#fff' : '#991b1b';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 34 * s, p.y - 60 * s + bob, 14 * s, 28 * s, 5 * s);
+        ctx.roundRect(p.x + 20 * s, p.y - 60 * s + bob, 14 * s, 28 * s, 5 * s);
+        ctx.fill();
+        // Cannon barrels
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(p.x - 32 * s, p.y - 35 * s + bob, 10 * s, 14 * s);
+        ctx.fillRect(p.x + 22 * s, p.y - 35 * s + bob, 10 * s, 14 * s);
+
+        // Chest armor
+        ctx.fillStyle = flash ? '#fff' : '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 24 * s, p.y - 62 * s + bob, 48 * s, 38 * s, 8 * s);
+        ctx.fill();
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+
+        // Glowing core reactor
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 44 * s + bob, 7.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 44 * s + bob, 4 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dome head
+        ctx.fillStyle = flash ? '#fff' : '#b91c1c';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 68 * s + bob, 13 * s, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(p.x - 7 * s, p.y - 69 * s + bob, 14 * s, 4 * s);
+        ctx.restore();
+      }
+
+      function drawSquad() {
+        const count = state.troops;
+        if (count <= 0) return;
+        const visibleCount = Math.min(45, count);
+        const wInfo = getWeaponInfo();
+
+        // Arrange soldiers in a tight tactical phalanx behind the center line
+        const positions = [];
+        let placed = 0;
+        let row = 0;
+        while (placed < visibleCount) {
+          const perRow = Math.min(visibleCount - placed, row === 0 ? 1 : row + 4);
+          const spacingX = 0.145;
+          for (let i = 0; i < perRow; i++) {
+            const ox = perRow === 1 ? 0 : (i - (perRow - 1) * 0.5) * spacingX;
+            const oz = 0.96 + row * 0.045;
+            positions.push({ lx: clamp(state.laneX + ox, -0.92, 0.92), z: oz, idx: placed });
+            placed++;
+          }
+          row++;
+        }
+
+        // Draw back-to-front so front soldiers overlap cleanly
+        positions.sort((a, b) => a.z - b.z);
+        for (const pos of positions) {
+          const p = project(pos.lx, pos.z);
+          const s = p.scale * 1.04;
+          const bob = Math.sin(state.waveTick * 12 + pos.idx * 0.8) * 2.8 * s;
+
+          // Shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 11 * s, 4 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Boots / legs
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(p.x - 5.5 * s, p.y - 12 * s + bob * 0.4, 4.2 * s, 12 * s);
+          ctx.fillRect(p.x + 1.3 * s, p.y - 12 * s - bob * 0.4, 4.2 * s, 12 * s);
+
+          // Blue uniform torso
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath();
+          ctx.roundRect(p.x - 8 * s, p.y - 28 * s + bob, 16 * s, 18 * s, 4 * s);
+          ctx.fill();
+
+          // Dark tactical vest
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(p.x - 5.5 * s, p.y - 25 * s + bob, 11 * s, 12 * s);
+
+          // Rifle pointing up-forward
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(p.x + 4 * s, p.y - 35 * s + bob, 3.8 * s, 18 * s);
+          if (state.muzzleFlash > 0 && (pos.idx % 3 === 0 || pos.idx === 0)) {
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(p.x + 5.8 * s, p.y - 37 * s + bob, 5.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Blue helmet
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - 33 * s + bob, 6.8 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(p.x - 6.5 * s, p.y - 33 * s + bob, 13 * s, 3 * s);
+        }
+
+        // Golden squad count pill + weapon badge
+        const badgeP = project(state.laneX, 0.94);
+        const by = badgeP.y - 68;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(badgeP.x - 42, by - 16, 84, 30, 15);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`×${count}`, badgeP.x, by - 0.5);
+
+        // Weapon label chip right underneath the count pill
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.strokeStyle = wInfo.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(badgeP.x - 56, by + 17, 112, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = wInfo.color;
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.fillText(`${wInfo.name} · NIV.${state.weaponLevel}`, badgeP.x, by + 26.5);
+        ctx.restore();
+      }
+
+      function drawBullets() {
+        for (const bl of state.bullets) {
+          const z = distToZ(bl.d, state.distance);
+          const zTail = Math.min(1.02, z + 0.045);
+          if (z < 0.02 || z > 1.05) continue;
+          const pHead = project(bl.laneX, z);
+          const pTail = project(bl.laneX, zTail);
+
+          ctx.save();
+          ctx.strokeStyle = bl.color;
+          ctx.lineWidth = Math.max(1.8, bl.size * pHead.scale);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pTail.x, pTail.y - 22 * pTail.scale);
+          ctx.lineTo(pHead.x, pHead.y - 22 * pHead.scale);
+          ctx.stroke();
+
+          if (bl.isPlasma) {
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath();
+            ctx.arc(pHead.x, pHead.y - 22 * pHead.scale, 3.5 * pHead.scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawEffects() {
+        for (const sw of state.shockwaves) {
+          const a = sw.life / sw.maxLife;
+          ctx.save();
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = a;
+          ctx.lineWidth = 6 * a;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const pt of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const fl of state.floats) {
+          ctx.save();
+          ctx.globalAlpha = clamp(fl.life / (fl.maxLife * 0.5), 0, 1);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `900 ${fl.size}px system-ui, sans-serif`;
+          ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.restore();
+        }
+      }
+
+      function drawInCanvasHUD() {
+        // Level title + progress bar
+        const prog = clamp(state.distance / 930, 0, 1);
+        const barW = 246;
+        const barH = 14;
+        const bx = LOGICAL_W * 0.5 - barW * 0.5;
+        const by = 40;
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '900 18px system-ui, sans-serif';
+        ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+        ctx.lineWidth = 4;
+        ctx.strokeText('NIVEAU 1', LOGICAL_W * 0.5, 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('NIVEAU 1', LOGICAL_W * 0.5, 24);
+
+        // Bar background
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barW, barH, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Fill
+        if (prog > 0.01) {
+          const fillG = ctx.createLinearGradient(bx, 0, bx + barW, 0);
+          fillG.addColorStop(0, '#38bdf8');
+          fillG.addColorStop(1, '#2563eb');
+          ctx.fillStyle = fillG;
+          ctx.beginPath();
+          ctx.roundRect(bx + 2, by + 2, Math.max(8, (barW - 4) * prog), barH - 4, 5);
+          ctx.fill();
+        }
+
+        // Runner marker
+        const rx = bx + barW * prog;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rx, by + barH * 0.5, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText('🏃', rx, by + barH * 0.5 + 1);
+
+        // Checkered finish flag at end
+        ctx.font = '20px system-ui, sans-serif';
+        ctx.fillText('🏁', bx + barW + 16, by + barH * 0.5 + 2);
+
+        // Boss health bar during boss phase (or once close)
+        if (state.boss && !state.boss.dead && (state.phase === 'boss' || state.boss.d - state.distance < 190)) {
+          const bw = 310;
+          const bh = 16;
+          const bbx = LOGICAL_W * 0.5 - bw * 0.5;
+          const bby = 82;
+          const hpPct = clamp(state.boss.hp / state.boss.maxHp, 0, 1);
+
+          ctx.font = '900 12px system-ui, sans-serif';
+          ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+          ctx.lineWidth = 3;
+          ctx.strokeText(`BOSS : NIV. 1 — MECH TITAN  (${Math.ceil(state.boss.hp)})`, LOGICAL_W * 0.5, bby - 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`BOSS : NIV. 1 — MECH TITAN  (${Math.ceil(state.boss.hp)})`, LOGICAL_W * 0.5, bby - 10);
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bbx, bby, bw, bh, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          if (hpPct > 0) {
+            const bg = ctx.createLinearGradient(bbx, 0, bbx + bw, 0);
+            bg.addColorStop(0, '#dc2626');
+            bg.addColorStop(1, '#fb7185');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.roundRect(bbx + 2, bby + 2, Math.max(6, (bw - 4) * hpPct), bh - 4, 6);
+            ctx.fill();
+
+            // Segments
+            ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+            ctx.lineWidth = 1.5;
+            for (let s = 1; s < 10; s++) {
+              const sx = bbx + (bw * s) / 10;
+              ctx.beginPath();
+              ctx.moveTo(sx, bby + 2);
+              ctx.lineTo(sx, bby + bh - 2);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (state.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * 2 * state.shakeMag;
+          const sy = (Math.random() - 0.5) * 2 * state.shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        drawSkyAndOcean();
+        drawBridge();
+        drawHazards();
+
+        // Depth-sort all bridge entities (far -> near = descending d)
+        const drawList = [];
+        for (const g of state.gates) if (!g.used) drawList.push({ d: g.d, fn: () => drawGate(g) });
+        for (const cr of state.crates) if (!cr.dead) drawList.push({ d: cr.d, fn: () => drawCrate(cr) });
+        for (const br of state.barrels) if (!br.dead) drawList.push({ d: br.d, fn: () => drawBarrel(br) });
+        for (const en of state.enemies) if (!en.dead) drawList.push({ d: en.d, fn: () => drawEnemy(en) });
+        if (state.boss && !state.boss.dead) drawList.push({ d: state.boss.d, fn: drawBoss });
+
+        drawList.sort((a, b) => b.d - a.d);
+        for (const item of drawList) item.fn();
+
+        drawBullets();
+        drawSquad();
+        drawEffects();
+        drawInCanvasHUD();
+
+        if (state.screenFlash > 0) {
+          ctx.fillStyle = state.screenFlashColor;
+          ctx.globalAlpha = state.screenFlash * 0.45;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // MAIN LOOP
+      // ============================================================
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      initScenery();
+      resetRun(false);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
